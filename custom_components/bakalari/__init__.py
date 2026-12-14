@@ -11,11 +11,12 @@ from typing import Any
 from async_bakalari_api import configure_logging
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, ServiceCall, callback
+from homeassistant.core import CoreState, HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.start import async_at_started
 import voluptuous as vol
 
 from .api import BakalariClient
@@ -38,11 +39,20 @@ from .coordinator_marks import BakalariMarksCoordinator
 from .coordinator_messages import BakalariMessagesCoordinator
 from .coordinator_noticeboard import BakalariNoticeboardCoordinator
 from .coordinator_timetable import BakalariTimetableCoordinator
+from .seen import SeenMessages
 from .utils import device_ident, ensure_children_dict
 
 _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+MESSAGE_SCHEMA = vol.Schema(
+    {vol.Required("message_id"): cv.string, vol.Optional("child_key"): cv.string}
+)
+SERVICE_SCHEMAS = {
+    "mark_message_as_seen": MESSAGE_SCHEMA,
+    "confirm_message": MESSAGE_SCHEMA,
+}
 
 
 class CustomFormatter(logging.Formatter):
@@ -156,12 +166,28 @@ async def _srv_mark_seen(hass: HomeAssistant, call: ServiceCall) -> None:
     await coord.async_request_refresh()
 
 
+def _child_key(data: dict[str, Any], call: ServiceCall) -> str:
+    """Return the child an action is for, the first one by default."""
+    clients: dict[str, BakalariClient] = data["clients"]
+    child_key = call.data.get("child_key") or next(iter(clients), None)
+    if child_key not in clients:
+        raise HomeAssistantError("Dítě v integraci Bakaláři neexistuje.")
+    return child_key
+
+
 async def _srv_mark_message_seen(hass: HomeAssistant, call: ServiceCall) -> None:
-    coord = _runtime_data(hass)["messages"]
-    await coord.async_mark_message_seen(
-        call.data["message_id"], call.data.get("child_key")
+    data = _runtime_data(hass)
+    await data["messages"].async_mark_message_seen(
+        call.data["message_id"], _child_key(data, call)
     )
-    await coord.async_refresh()
+    await data["messages"].async_refresh()
+
+
+async def _srv_confirm_message(hass: HomeAssistant, call: ServiceCall) -> None:
+    data = _runtime_data(hass)
+    client: BakalariClient = data["clients"][_child_key(data, call)]
+    await client.async_confirm_message(call.data["message_id"])
+    await data["messages"].async_refresh()
 
 
 async def _srv_refresh(
@@ -190,6 +216,7 @@ def _service_handlers(
         "mark_as_seen": partial(_srv_mark_seen, hass),
         "refresh": partial(_srv_refresh, hass, "marks"),
         "mark_message_as_seen": partial(_srv_mark_message_seen, hass),
+        "confirm_message": partial(_srv_confirm_message, hass),
         "refresh_messages": partial(_srv_refresh, hass, "messages"),
         "refresh_timetable": partial(_srv_refresh, hass, "timetable"),
         "refresh_absence": partial(_srv_refresh, hass, "absence"),
@@ -202,7 +229,9 @@ def _register_services(hass: HomeAssistant) -> None:
     """Register the integration services once per Home Assistant instance."""
     for name, handler in _service_handlers(hass).items():
         if not hass.services.has_service(DOMAIN, name):
-            hass.services.async_register(DOMAIN, name, handler)
+            hass.services.async_register(
+                DOMAIN, name, handler, schema=SERVICE_SCHEMAS.get(name)
+            )
 
 
 @callback
@@ -357,25 +386,35 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "homeworks": coord_homeworks,
     }
 
+    # The first refresh may report messages and automations react with an action
+    _register_services(hass)
+
     # Do the first refresh in parallel
     await asyncio.gather(
         coord_marks.async_config_entry_first_refresh(),
-        coord_msgs.async_config_entry_first_refresh(),
         coord_tt.async_config_entry_first_refresh(),
-        coord_noticeboard.async_config_entry_first_refresh(),
         coord_absence.async_config_entry_first_refresh(),
-        # A failed homeworks fetch must not block setup of the other platforms
+        # These report a failed fetch, which must not block setup of the others
+        coord_msgs.async_refresh(),
+        coord_noticeboard.async_refresh(),
         coord_homeworks.async_refresh(),
     )
 
     # Device Registry
     _register_devices(hass, entry, children)
 
-    # Services and WebSocket API
-    _register_services(hass)
     _register_websocket(hass, entry)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    if hass.state is not CoreState.running:
+        # Messages that arrived while Home Assistant was down are reported now,
+        # when automations can hear about them.
+        async def _check_messages(_hass: HomeAssistant) -> None:
+            await coord_msgs.async_refresh()
+            await coord_noticeboard.async_refresh()
+
+        entry.async_on_unload(async_at_started(hass, _check_messages))
     return True
 
 
@@ -411,6 +450,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return ok
 
 
-async def async_remove_entry(hass: HomeAssistant, _entry: ConfigEntry) -> None:
-    """Re-evaluate the repair issue once an entry is gone."""
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Forget the reported messages and re-evaluate the repair issue."""
+    for coordinator in (BakalariMessagesCoordinator, BakalariNoticeboardCoordinator):
+        await SeenMessages(hass, entry.entry_id, coordinator.kind).async_remove()
     _async_update_multiple_entries_issue(hass)
