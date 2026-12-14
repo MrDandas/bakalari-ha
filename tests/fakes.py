@@ -23,33 +23,45 @@ class FakeLib:
         self.credentials = credentials
         self.session = session
 
-
-class FakeMessages:
-    """Empty Komens message container."""
-
-    def count_messages(self) -> int:
+    async def send_auth_request(
+        self, _endpoint: Any, extend: str | None = None, **_: Any
+    ) -> dict[str, Any]:
         """No messages."""
-        return 0
+        return {"Messages": []}
 
-    def get_messages_by_date(self, *_: Any) -> list[Any]:
-        """No messages."""
-        return []
+
+def raw_message(
+    mid: str,
+    *,
+    title: str = "Informace",
+    text: str = "<p>Text</p>",
+    attachments: list[tuple[str, str]] | None = None,
+    **fields: Any,
+) -> dict[str, Any]:
+    """Komens message shaped like the real reply."""
+    return {
+        "Id": mid,
+        "Title": title,
+        "Text": text,
+        "SentDate": "2026-10-05T14:30:00+02:00",
+        "Sender": {"Id": "T1", "Type": "teacher", "Name": "Učitel"},
+        "Attachments": [{"Id": i, "Name": n} for i, n in attachments or []],
+        "Read": False,
+        "CanConfirm": False,
+        "Confirmed": True,
+        **fields,
+    }
 
 
 class FakeKomens:
-    """Komens without messages."""
+    """Komens that accepts mark-as-read."""
 
     def __init__(self, lib: FakeLib) -> None:
         """Keep the lib."""
         self.lib = lib
-        self.messages = FakeMessages()
 
-    async def fetch_messages(self) -> None:
-        """Nothing to fetch."""
-
-    async def fetch_noticeboard(self) -> FakeMessages:
-        """Nothing on the noticeboard."""
-        return FakeMessages()
+    async def message_mark_read(self, _mid: str) -> None:
+        """Nothing to do."""
 
 
 class FakeTimetable:

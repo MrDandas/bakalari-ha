@@ -11,10 +11,10 @@ from time import time
 from typing import Any, Literal, TypeVar, cast
 
 from async_bakalari_api import Absence, Bakalari, Homeworks, Komens, Marks, Timetable
+from async_bakalari_api.const import EndPoint
 from async_bakalari_api.datastructure import Credentials
 from async_bakalari_api.exceptions import Ex
 from async_bakalari_api.homeworks import Homework
-from async_bakalari_api.komens import MessageContainer
 from async_bakalari_api.timetable import TimetableWeek
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -34,6 +34,7 @@ from .const import (
     RATE_LIMIT_EXCEEDED,
     ChildRecord,
 )
+from .messages import parse_message
 from .utils import redact_child_info, school_year_bounds
 
 _LOGGER = logging.getLogger(__name__)
@@ -45,6 +46,11 @@ _reauth_state: dict[str, float] = {}
 
 
 T = TypeVar("T")
+
+
+def _today() -> date:
+    """Today in Home Assistant's time zone."""
+    return dt_util.now().date()
 
 
 class BakalariClient:
@@ -398,55 +404,32 @@ class BakalariClient:
     #
     #  ------ API methods -------
     #
-    @api_call(label="Messages", reauth_reason="Messages", default=[], use_lock=True)
-    async def async_get_messages(self, lib) -> list[MessageContainer]:
-        """Get messages from Bakalari API."""
+    @api_call(
+        label="Messages",
+        reauth_reason="Messages",
+        default=cast(list[dict[str, Any]] | None, None),
+    )
+    async def async_get_messages(self, lib) -> list[dict[str, Any]] | None:
+        """Get received messages of this school year. None when the fetch fails."""
+        return await self._fetch_komens(lib, EndPoint.KOMENS_UNREAD)
 
-        today = datetime.today().date()
+    @api_call(
+        label="Noticeboard",
+        reauth_reason="Noticeboard",
+        default=cast(list[dict[str, Any]] | None, None),
+    )
+    async def async_fetch_noticeboard(self, lib) -> list[dict[str, Any]] | None:
+        """Get noticeboard posts of this school year. None when the fetch fails."""
+        return await self._fetch_komens(lib, EndPoint.NOTICEBOARD_ALL)
 
-        start_of_school_year, _ = school_year_bounds(today)
-
-        _LOGGER.debug(
-            "[class=%s module=%s] Fetching messages for child_id=%s",
-            self.__class__.__name__,
-            __name__,
-            self.child_id,
-        )
-
-        _komens = Komens(lib)
-        await _komens.fetch_messages()
-
-        data = _komens.messages.get_messages_by_date(start_of_school_year, today)
-
-        _LOGGER.debug(
-            "[class=%s module=%s] Messages for child_id %s: %s",
-            self.__class__.__name__,
-            __name__,
-            self.child_id,
-            data,
-        )
-        return data
-
-    @api_call(label="Noticeboard", reauth_reason="Noticeboard", default=[])
-    async def async_fetch_noticeboard(self, lib) -> list[MessageContainer]:
-        """Fetch noticeboard messages."""
-
-        _LOGGER.debug(
-            "[class=%s module=%s] Fetching noticeboard messages.",
-            self.__class__.__name__,
-            __name__,
-        )
-
-        _noticeboard = Komens(lib)
-        messages = await _noticeboard.fetch_noticeboard()
-
-        today = datetime.today().date()
-        start_of_school_year, _ = school_year_bounds(today)
-
-        if messages.count_messages():
-            return messages.get_messages_by_date(start_of_school_year, today)
-
-        return []
+    @staticmethod
+    async def _fetch_komens(lib, endpoint: EndPoint) -> list[dict[str, Any]]:
+        """Fetch one list of messages and keep those from this school year."""
+        reply = await lib.send_auth_request(endpoint, json={})
+        # A reply without the list is an error, not an empty mailbox.
+        messages = [parse_message(raw) for raw in reply["Messages"]]
+        start, _ = school_year_bounds(_today())
+        return [m for m in messages if m["sent"] >= start.isoformat()]
 
     @api_call(
         label="Homeworks",

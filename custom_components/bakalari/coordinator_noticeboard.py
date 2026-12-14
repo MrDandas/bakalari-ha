@@ -10,7 +10,6 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
-import orjson
 
 from .api import BakalariClient
 from .children import ChildrenIndex
@@ -121,7 +120,7 @@ class BakalariNoticeboardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 # annotate new/seen
                 annotated: list[dict[str, Any]] = []
                 for m in parsed:
-                    mid = self._extract_message_id(m)
+                    mid = m["mid"]
                     is_new = bool(mid) and (
                         (child.key, mid) not in self._seen_notice_msgs
                     )
@@ -145,36 +144,9 @@ class BakalariNoticeboardCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if client is None:
             return []
 
-        raw_items = await client.async_fetch_noticeboard()
-        parsed: list[dict[str, Any]] = []
-        try:
-            parsed = [orjson.loads(m.as_json()) for m in (raw_items or [])]
-        except Exception:  # noqa: BLE001
-            _LOGGER.exception(
-                "[class=%s module=%s] Failed to parse noticeboard messages for child_key=%s",
-                self.__class__.__name__,
-                __name__,
-                child_key,
-            )
-        return parsed
+        return await client.async_fetch_noticeboard() or []
 
     # -------- Helpers --------
-
-    @staticmethod
-    def _extract_message_id(msg: dict[str, Any]) -> str | None:
-        """Try to extract some stable identifier from the message."""
-        for key in ("id", "message_id", "uuid", "guid", "Id", "MessageId"):
-            v = msg.get(key)
-            if v is None:
-                continue
-            s = str(v).strip()
-            if s:
-                return s
-        # Fallback: compose from typical fields, may be unstable but better than nothing
-        composed = "-".join(
-            str(msg.get(k, "")).strip() for k in ("subject", "title", "date", "created")
-        ).strip("-")
-        return composed or None
 
     @callback
     def _fire_new_message_event(self, child_key: str, msg: dict[str, Any]) -> None:
