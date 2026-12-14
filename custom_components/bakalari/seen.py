@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
@@ -22,13 +22,16 @@ class SeenMessages:
         )
         self._ids: dict[str, set[str]] | None = None
 
-    async def async_load(self) -> None:
-        """Read the storage, once."""
+    async def async_load(self, children: Collection[str]) -> None:
+        """Read the storage, once, and forget children that were removed."""
+        if self._ids is not None:
+            return
+        stored = await self._store.async_load() or {}
+        # Another check may have loaded it in the meantime.
         if self._ids is None:
-            stored = await self._store.async_load() or {}
-            # Another check may have loaded it in the meantime.
-            if self._ids is None:
-                self._ids = {child: set(ids) for child, ids in stored.items()}
+            self._ids = {c: set(ids) for c, ids in stored.items() if c in children}
+            if len(self._ids) < len(stored):
+                await self._async_save()
 
     def get(self, child_key: str) -> set[str] | None:
         """Return the child's reported IDs, None before the first successful check."""
@@ -38,8 +41,11 @@ class SeenMessages:
         """Remember these messages. Takes effect before the first await."""
         assert self._ids is not None, "load first"
         self._ids.setdefault(child_key, set()).update(ids)
+        await self._async_save()
+
+    async def _async_save(self) -> None:
         await self._store.async_save(
-            {child: sorted(known) for child, known in self._ids.items()}
+            {child: sorted(known) for child, known in (self._ids or {}).items()}
         )
 
     async def async_remove(self) -> None:

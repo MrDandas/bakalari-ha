@@ -386,6 +386,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "homeworks": coord_homeworks,
     }
 
+    # The first refresh may report messages and automations react with an action
+    _register_services(hass)
+
     # Do the first refresh in parallel
     await asyncio.gather(
         coord_marks.async_config_entry_first_refresh(),
@@ -400,8 +403,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Device Registry
     _register_devices(hass, entry, children)
 
-    # Services and WebSocket API
-    _register_services(hass)
     _register_websocket(hass, entry)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

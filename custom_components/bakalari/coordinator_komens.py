@@ -83,11 +83,14 @@ class KomensCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 raise UpdateFailed("The last check failed, next one in the morning")
             return self.data
 
-        await self._seen.async_load()
+        await self._seen.async_load(self._clients)
         messages_by_child: dict[str, list[dict[str, Any]]] = {}
         failed = 0
         for child in self.children_index.children:
             messages = await self._async_fetch(self._clients[child.key])
+            if self._shutdown_requested:
+                # Reloaded meanwhile, the new coordinator reports the messages.
+                raise UpdateFailed("Integration was reloaded")
             if messages is None:
                 failed += 1
                 continue

@@ -19,7 +19,7 @@ class BakalariMessagesCoordinator(KomensCoordinator):
 
     async def async_mark_message_seen(self, message_id: str, child_key: str) -> None:
         """Mark a message as read on the server and never report it as new."""
-        await self._seen.async_load()
+        await self._seen.async_load(self._clients)
         # Before the first successful check there is nothing to add to.
         if self._seen.get(child_key) is not None:
             await self._seen.async_add(child_key, [message_id])

@@ -126,7 +126,7 @@ action:
 - Při nové zprávě se odpálí událost `bakalari_new_message`, při novém příspěvku na nástěnce `bakalari_new_noticeboard_message`. Každá zpráva se hlásí jednou.
 - Seznam již nahlášených zpráv přežije restart HA. Zprávy, které přišly, když HA neběžel, se nahlásí po startu.
 - První úspěšné stažení (i u později přidaného dítěte) si stávající zprávy jen zapamatuje.
-- Kontroluje se každých 30 minut mezi 6:00 a 20:00. Mimo tyto hodiny se server nevolá, ani přes `bakalari.refresh_messages`.
+- Kontroluje se každých 30 minut mezi 6:00 a 20:00. Mimo tyto hodiny se server nevolá, ani přes `bakalari.refresh_messages`. Výjimkou je start HA a znovunačtení integrace.
 - Když se stažení nepovede, je senzor `unavailable` (dříve ukazoval 0 zpráv).
 
 Payload:

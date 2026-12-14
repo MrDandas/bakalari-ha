@@ -7,7 +7,7 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 from homeassistant.const import STATE_UNAVAILABLE
-from homeassistant.core import CoreState, Event, HomeAssistant
+from homeassistant.core import CoreState, Event, HomeAssistant, callback
 from homeassistant.helpers.update_coordinator import UpdateFailed
 import pytest
 from pytest_homeassistant_custom_component.common import (
@@ -221,6 +221,73 @@ async def test_child_added_later_starts_quietly(hass: HomeAssistant, freezer) ->
     assert [(e.data["child_name"], e.data["message"]["mid"]) for e in box.events] == [
         ("Anna", "2")
     ]
+
+
+async def test_removed_and_added_again_starts_quietly(
+    hass: HomeAssistant, freezer
+) -> None:
+    """What came in between is not news, like for any added child."""
+    await hass.config.async_set_time_zone("Europe/Prague")
+    freezer.move_to("2026-10-06 12:00:00+02:00")
+    box = Box(hass, "messages")
+    for names, mids in (
+        (("Anna", "Boris"), "1"),
+        (("Anna",), "1"),
+        (("Anna", "Boris"), "12"),
+    ):
+        options = {CONF_CHILDREN: {n: _child(n, n) for n in names}}
+        hass.config_entries.async_update_entry(box.entry, options=options)
+        box.restart()
+        await box.check(*mids)
+    assert [e.data["child_name"] for e in box.events] == ["Anna"]
+
+
+async def test_check_interrupted_by_a_reload_reports_nothing(box: Box) -> None:
+    """The new coordinator reports it, the old one must not do it as well."""
+    await box.check("1")
+
+    async def _reload_meanwhile(*_: Any) -> list[dict[str, Any]]:
+        await box.coord.async_shutdown()
+        return [parse_message(raw_message("2"))]
+
+    box.fetch.side_effect = _reload_meanwhile
+    await box.coord.async_refresh()
+    assert box.reported == []
+    box.fetch.side_effect = None
+    box.restart()
+    await box.check("2", "1")
+    assert box.reported == ["2"]
+
+
+async def test_actions_work_while_the_first_check_reports(
+    hass: HomeAssistant, enable_custom_integrations: None, fake_api: None, freezer
+) -> None:
+    """After a reload an automation reacts before the setup is finished."""
+    await hass.config.async_set_time_zone("Europe/Prague")
+    freezer.move_to("2026-10-06 12:00:00+02:00")
+    PAYLOAD.clear()
+    PAYLOAD.update(
+        {"PercentageThreshold": 0.18, "Absences": [], "AbsencesPerSubject": []}
+    )
+    entry = _entry(hass, "Anna")
+    available: list[bool] = []
+    hass.bus.async_listen(
+        "bakalari_new_message",
+        callback(
+            lambda _: available.append(
+                hass.services.has_service(DOMAIN, "mark_message_as_seen")
+            )
+        ),
+    )
+    with patch(
+        "custom_components.bakalari.api.BakalariClient.async_get_messages",
+        AsyncMock(return_value=[]),
+    ) as fetch:
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        fetch.return_value = [parse_message(raw_message("1"))]
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+    assert available == [True]
 
 
 async def test_setup_checks_again_once_started_and_cleans_up(

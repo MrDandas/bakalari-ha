@@ -31,6 +31,7 @@ from tests.fakes import raw_message
         ),
         ("<div><br></div><div><br></div><div>Text</div>", "Text"),
         ("řádek\nvedle", "řádek vedle"),
+        ("<table><tr><td>Po</td><td>8:00</td></tr></table>", "Po 8:00"),
         ("", ""),
         (None, ""),
     ],
@@ -109,13 +110,21 @@ async def test_fetch_returns_this_school_year(method: str, endpoint: EndPoint) -
             "Messages": [
                 raw_message("new"),
                 raw_message("first-day", SentDate="2026-09-01T08:00:00+02:00"),
-                raw_message("old", SentDate="2026-08-31T08:00:00+02:00"),
+                # Sent after the last check before the new school year
+                raw_message("last-evening", SentDate="2026-08-31T20:30:00+02:00"),
+                raw_message("no-date", SentDate=""),
+                raw_message("old", SentDate="2026-08-01T08:00:00+02:00"),
             ]
         }
     )
     with patch("custom_components.bakalari.api._today", return_value=date(2027, 1, 1)):
         messages = await getattr(client, method)()
-    assert [m["mid"] for m in messages] == ["new", "first-day"]
+    assert [m["mid"] for m in messages] == [
+        "new",
+        "first-day",
+        "last-evening",
+        "no-date",
+    ]
     assert client.test_lib.send_auth_request.await_args.args[0] is endpoint  # pyright: ignore[]
 
 

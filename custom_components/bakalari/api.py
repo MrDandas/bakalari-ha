@@ -444,8 +444,10 @@ class BakalariClient:
         reply = await lib.send_auth_request(endpoint, json={})
         # A reply without the list is an error, not an empty mailbox.
         messages = [parse_message(raw) for raw in reply["Messages"]]
-        start, _ = school_year_bounds(_today())
-        return [m for m in messages if m["sent"] >= start.isoformat()]
+        # Two weeks of overlap: what came after the last check in August must
+        # still be reported in September.
+        start = school_year_bounds(_today())[0] - timedelta(days=14)
+        return [m for m in messages if not m["sent"] or m["sent"] >= start.isoformat()]
 
     @api_call(
         label="Homeworks",

@@ -51,6 +51,8 @@ class _TextExtractor(HTMLParser):
             self._break(2)
         elif tag in self._LINE:
             self._break(1)
+        elif tag in ("td", "th"):
+            self.text += " "
         elif tag == "a" and self._link:
             href, start = self._link
             self._link = None
