@@ -11,11 +11,12 @@ from typing import Any
 from async_bakalari_api import configure_logging
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, ServiceCall, callback
+from homeassistant.core import CoreState, HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.start import async_at_started
 import voluptuous as vol
 
 from .api import BakalariClient
@@ -38,6 +39,7 @@ from .coordinator_marks import BakalariMarksCoordinator
 from .coordinator_messages import BakalariMessagesCoordinator
 from .coordinator_noticeboard import BakalariNoticeboardCoordinator
 from .coordinator_timetable import BakalariTimetableCoordinator
+from .seen import SeenMessages
 from .utils import device_ident, ensure_children_dict
 
 _LOGGER = logging.getLogger(__name__)
@@ -360,11 +362,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Do the first refresh in parallel
     await asyncio.gather(
         coord_marks.async_config_entry_first_refresh(),
-        coord_msgs.async_config_entry_first_refresh(),
         coord_tt.async_config_entry_first_refresh(),
-        coord_noticeboard.async_config_entry_first_refresh(),
         coord_absence.async_config_entry_first_refresh(),
-        # A failed homeworks fetch must not block setup of the other platforms
+        # These report a failed fetch, which must not block setup of the others
+        coord_msgs.async_refresh(),
+        coord_noticeboard.async_refresh(),
         coord_homeworks.async_refresh(),
     )
 
@@ -376,6 +378,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _register_websocket(hass, entry)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    if hass.state is not CoreState.running:
+        # Messages that arrived while Home Assistant was down are reported now,
+        # when automations can hear about them.
+        async def _check_messages(_hass: HomeAssistant) -> None:
+            await coord_msgs.async_refresh()
+            await coord_noticeboard.async_refresh()
+
+        entry.async_on_unload(async_at_started(hass, _check_messages))
     return True
 
 
@@ -411,6 +422,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return ok
 
 
-async def async_remove_entry(hass: HomeAssistant, _entry: ConfigEntry) -> None:
-    """Re-evaluate the repair issue once an entry is gone."""
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Forget the reported messages and re-evaluate the repair issue."""
+    for coordinator in (BakalariMessagesCoordinator, BakalariNoticeboardCoordinator):
+        await SeenMessages(hass, entry.entry_id, coordinator.kind).async_remove()
     _async_update_multiple_entries_issue(hass)
