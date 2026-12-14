@@ -53,17 +53,6 @@ def raw_message(
     }
 
 
-class FakeKomens:
-    """Komens that accepts mark-as-read."""
-
-    def __init__(self, lib: FakeLib) -> None:
-        """Keep the lib."""
-        self.lib = lib
-
-    async def message_mark_read(self, _mid: str) -> None:
-        """Nothing to do."""
-
-
 class FakeTimetable:
     """Empty timetable."""
 

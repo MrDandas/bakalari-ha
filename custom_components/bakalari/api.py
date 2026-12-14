@@ -9,8 +9,9 @@ from datetime import date, datetime, timedelta
 import logging
 from time import time
 from typing import Any, Literal, TypeVar, cast
+from urllib.parse import quote
 
-from async_bakalari_api import Absence, Bakalari, Homeworks, Komens, Marks, Timetable
+from async_bakalari_api import Absence, Bakalari, Homeworks, Marks, Timetable
 from async_bakalari_api.const import EndPoint
 from async_bakalari_api.datastructure import Credentials
 from async_bakalari_api.exceptions import Ex
@@ -18,6 +19,7 @@ from async_bakalari_api.homeworks import Homework
 from async_bakalari_api.timetable import TimetableWeek
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 
@@ -88,6 +90,7 @@ class BakalariClient:
         reauth_reason: str | None = None,
         default: T,
         use_lock: bool = True,
+        raise_errors: bool = False,
     ) -> Callable[[Callable[..., Awaitable[T]]], Callable[..., Awaitable[T]]]:
         """Decorate API call.
 
@@ -105,6 +108,7 @@ class BakalariClient:
                     reauth_reason=reauth_reason,
                     default=default,
                     use_lock=use_lock,
+                    raise_errors=raise_errors,
                     callable_fn=_callable_fn,
                 )
 
@@ -119,9 +123,21 @@ class BakalariClient:
         reauth_reason: str | None = None,
         default: T,
         use_lock: bool = True,
+        raise_errors: bool = False,
         callable_fn: Callable[[Bakalari], Awaitable[T]] | None = None,
     ) -> T:
-        """Wrap a single callable(lib) API operation with auth, error handling and token persistence."""
+        """Wrap a single callable(lib) API operation with auth, error handling and token persistence.
+
+        A failed call returns `default`, or raises HomeAssistantError with
+        `raise_errors`, which is what anything that changes data should use.
+        """
+
+        def _failed(err: Exception | None = None) -> T:
+            if raise_errors:
+                raise HomeAssistantError(
+                    f"{label}: {err or 'přihlášení vypršelo'}"
+                ) from err
+            return default
 
         async def _execute() -> T:
             _lib = await self._is_lib()
@@ -134,7 +150,7 @@ class BakalariClient:
                 )
                 await self._reset_tokens_and_client()
                 await self._start_reauth(reauth_reason or "")
-                return default
+                return _failed()
 
             try:
                 if callable_fn is None:
@@ -156,7 +172,7 @@ class BakalariClient:
                 )
                 await self._reset_tokens_and_client()
                 await self._start_reauth(reauth_reason or "Invalid credentials")
-                return default
+                return _failed(err)
             except Exception as e:
                 _LOGGER.error(
                     "[class=%s module=%s] Failed while %s: %s",
@@ -166,7 +182,7 @@ class BakalariClient:
                     e,
                 )
                 _LOGGER.error(RATE_LIMIT_EXCEEDED)
-                return default
+                return _failed(e)
             finally:
                 await self._save_tokens_if_changed()
 
@@ -586,19 +602,41 @@ class BakalariClient:
         marks = Marks(lib)
         await marks.async_sign_marks(subjects)
 
-    @api_call(label="Mark message as read", default=None)
-    async def message_mark_as_read(self, lib, mid: str):
-        """Mark message as read.
-
-        Call API clients mark message as read function.
-        """
-        _LOGGER.debug(
-            "[class=%s module=%s] Called mark message as read endpoint.",
-            self.__class__.__name__,
-            __name__,
+    @api_call(label="Mark message as read", default=None, raise_errors=True)
+    async def message_mark_as_read(self, lib, mid: str) -> None:
+        """Mark message as read."""
+        await lib.send_auth_request(
+            EndPoint.KOMENS_MARK_READ, extend=f"/{quote(mid, safe='')}/mark-as-read"
         )
-        komens: Komens = Komens(lib)
-        await komens.message_mark_read(mid)
+
+    @api_call(label="Confirm message", default=None, raise_errors=True)
+    async def async_confirm_message(self, lib, mid: str) -> None:
+        """Confirm a message and check that the server really has it confirmed."""
+        message = await self._find_message(lib, mid)
+        if message.get("Confirmed") and message.get("CanConfirm"):
+            return
+        if not message.get("CanConfirm"):
+            raise HomeAssistantError("Zpráva potvrzení nevyžaduje.")
+        try:
+            # Same endpoint as mark-as-read, only the verb in the path differs.
+            await lib.send_auth_request(
+                EndPoint.KOMENS_MARK_READ,
+                extend=f"/{quote(mid, safe='')}/mark-as-confirmed",
+            )
+        except (Ex.TimeoutException, Ex.BadRequestException) as err:
+            # It may have worked anyway, the check below decides.
+            _LOGGER.warning("Confirming a message failed: %s", err)
+        if not (await self._find_message(lib, mid)).get("Confirmed"):
+            raise HomeAssistantError("Server zprávu nepotvrdil.")
+
+    @staticmethod
+    async def _find_message(lib, mid: str) -> dict[str, Any]:
+        """Return one received message as the server has it now."""
+        reply = await lib.send_auth_request(EndPoint.KOMENS_UNREAD, json={})
+        for message in reply["Messages"]:
+            if str(message["Id"]) == mid:
+                return message
+        raise HomeAssistantError("Zpráva neexistuje.")
 
     @api_call(label="Absence", reauth_reason="Absence", default={})
     async def async_get_absence(self, lib) -> dict[str, Any]:

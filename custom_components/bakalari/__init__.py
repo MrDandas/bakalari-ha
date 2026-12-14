@@ -46,6 +46,14 @@ _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
+MESSAGE_SCHEMA = vol.Schema(
+    {vol.Required("message_id"): cv.string, vol.Optional("child_key"): cv.string}
+)
+SERVICE_SCHEMAS = {
+    "mark_message_as_seen": MESSAGE_SCHEMA,
+    "confirm_message": MESSAGE_SCHEMA,
+}
+
 
 class CustomFormatter(logging.Formatter):
     """Custom formater for module."""
@@ -158,12 +166,28 @@ async def _srv_mark_seen(hass: HomeAssistant, call: ServiceCall) -> None:
     await coord.async_request_refresh()
 
 
+def _child_key(data: dict[str, Any], call: ServiceCall) -> str:
+    """Return the child an action is for, the first one by default."""
+    clients: dict[str, BakalariClient] = data["clients"]
+    child_key = call.data.get("child_key") or next(iter(clients), None)
+    if child_key not in clients:
+        raise HomeAssistantError("Dítě v integraci Bakaláři neexistuje.")
+    return child_key
+
+
 async def _srv_mark_message_seen(hass: HomeAssistant, call: ServiceCall) -> None:
-    coord = _runtime_data(hass)["messages"]
-    await coord.async_mark_message_seen(
-        call.data["message_id"], call.data.get("child_key")
+    data = _runtime_data(hass)
+    await data["messages"].async_mark_message_seen(
+        call.data["message_id"], _child_key(data, call)
     )
-    await coord.async_refresh()
+    await data["messages"].async_refresh()
+
+
+async def _srv_confirm_message(hass: HomeAssistant, call: ServiceCall) -> None:
+    data = _runtime_data(hass)
+    client: BakalariClient = data["clients"][_child_key(data, call)]
+    await client.async_confirm_message(call.data["message_id"])
+    await data["messages"].async_refresh()
 
 
 async def _srv_refresh(
@@ -192,6 +216,7 @@ def _service_handlers(
         "mark_as_seen": partial(_srv_mark_seen, hass),
         "refresh": partial(_srv_refresh, hass, "marks"),
         "mark_message_as_seen": partial(_srv_mark_message_seen, hass),
+        "confirm_message": partial(_srv_confirm_message, hass),
         "refresh_messages": partial(_srv_refresh, hass, "messages"),
         "refresh_timetable": partial(_srv_refresh, hass, "timetable"),
         "refresh_absence": partial(_srv_refresh, hass, "absence"),
@@ -204,7 +229,9 @@ def _register_services(hass: HomeAssistant) -> None:
     """Register the integration services once per Home Assistant instance."""
     for name, handler in _service_handlers(hass).items():
         if not hass.services.has_service(DOMAIN, name):
-            hass.services.async_register(DOMAIN, name, handler)
+            hass.services.async_register(
+                DOMAIN, name, handler, schema=SERVICE_SCHEMAS.get(name)
+            )
 
 
 @callback
