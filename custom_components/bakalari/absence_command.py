@@ -105,7 +105,7 @@ _WEEKDAYS = ("po", "út", "st", "čt", "pá", "so", "ne")
 
 
 def describe(request: AbsenceRequest, child: str) -> str:
-    """One line for the chat: `Matyáš · pá 18.12.2026 · 7:00–8:40 · Logopedie`."""
+    """One line for the chat: `Anna · pá 18.12.2026 · 7:00–8:40 · Logopedie`."""
 
     def day(d: datetime) -> str:
         return f"{_WEEKDAYS[d.weekday()]} {d.day}.{d.month}."

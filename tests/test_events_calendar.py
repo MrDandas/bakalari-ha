@@ -39,7 +39,7 @@ async def _answer(self, endpoint: Any, extend: str | None = None, **_: Any) -> A
 
 @pytest.fixture
 async def entry(hass: HomeAssistant, enable_custom_integrations: None, fake_api: None):
-    """Matyáš in 2.C with a class event, a družina event and a school-wide one."""
+    """Anna in 2.C with a class event, a družina event and a school-wide one."""
     await hass.config.async_set_time_zone("Europe/Prague")
     PAYLOAD.clear()
     PAYLOAD.update(
@@ -61,7 +61,7 @@ async def entry(hass: HomeAssistant, enable_custom_integrations: None, fake_api:
         "user_id": "c1",
         "username": "u",
         "server": "https://example.com",
-        "name": "Matyáš",
+        "name": "Anna",
         "surname": "S",
         "school": "S",
     }
@@ -122,7 +122,7 @@ async def test_two_calendars(hass: HomeAssistant, entry: MockConfigEntry) -> Non
     assert (
         hass.states.get(mine)
         .attributes["friendly_name"]
-        .endswith("School events - Matyáš")
+        .endswith("School events - Anna")
     )
 
 
@@ -140,7 +140,7 @@ async def test_class_change_reported_once(
     assert [e.data for e in events] == [
         {
             "child_key": "https://example.com|c1",
-            "child_name": "Matyáš",
+            "child_name": "Anna",
             "old": "2.C",
             "new": "3.C",
         }

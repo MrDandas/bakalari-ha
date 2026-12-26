@@ -130,6 +130,6 @@ def test_refused(text: str) -> None:
 
 def test_describe_range() -> None:
     """Several whole days read as a range."""
-    assert describe(_p("18.12.-19.12. Hory"), "Matyáš") == (
-        "Matyáš · pá 18.12.–so 19.12.2026 · celé dny · Hory"
+    assert describe(_p("18.12.-19.12. Hory"), "Anna") == (
+        "Anna · pá 18.12.–so 19.12.2026 · celé dny · Hory"
     )
