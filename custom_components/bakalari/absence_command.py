@@ -54,11 +54,11 @@ def _days(token: str, today: date) -> tuple[date, date] | None:
         day = today + timedelta(days=_WORDS[word])
         return day, day
     if m := _DAY_RE.match(token):
-        day = _day(*m.groups(), today)
+        day = _day(m[1], m[2], m[3], today)
         return day, day
     if m := _RANGE_RE.match(token):
         g = m.groups()
-        return _day(*g[:3], today), _day(*g[3:], today)
+        return _day(g[0], g[1], g[2], today), _day(g[3], g[4], g[5], today)
     return None
 
 

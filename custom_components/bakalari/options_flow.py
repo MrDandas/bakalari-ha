@@ -152,9 +152,9 @@ class BakalariOptionsFlow(config_entries.OptionsFlowWithReload):
 
     async def async_step_events(self, user_input=None):
         """Event filter of one child: after-school club and its group, extra teachers."""
-        child = self.children[self._edit_index]
+        child = self.children[self._edit_index]  # pyright: ignore[reportArgumentType]
         if user_input is not None:
-            self.children[self._edit_index] = {
+            self.children[self._edit_index] = {  # pyright: ignore[reportArgumentType]
                 **child,
                 "events_club": user_input["events_club"],
                 "events_club_group": user_input.get("events_club_group", ""),

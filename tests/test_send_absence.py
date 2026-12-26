@@ -91,7 +91,7 @@ class Server:
         return {"Message": ""}
 
 
-def _client(server: Server) -> BakalariClient:
+def _client(server: Any) -> BakalariClient:
     client = BakalariClient(hass=object(), entry=object(), child_id="c1")  # pyright: ignore[]
     client._is_lib = AsyncMock(return_value=server)
     client._save_tokens_if_changed = AsyncMock()
