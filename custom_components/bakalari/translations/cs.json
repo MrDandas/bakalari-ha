@@ -93,6 +93,21 @@
         "data": {
           "homeworks_days_back": "Počet dní zpět"
         }
+      },
+      "events_child": {
+        "title": "Filtr akcí",
+        "data": {
+          "child_id": "Dítě"
+        }
+      },
+      "events": {
+        "title": "Filtr akcí",
+        "description": "Kalendář „School events“ = vlastní akce + akce třídy + tato pravidla. Stačí, když platí jedno.",
+        "data": {
+          "events_club": "Chodí do družiny",
+          "events_club_group": "Oddělení družiny (např. 8, prázdné = všechna)",
+          "events_teachers": "Akce s těmito učiteli (příjmení, oddělit čárkou)"
+        }
       }
     },
     "progress": {

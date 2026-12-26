@@ -4,11 +4,42 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+import re
 from typing import Any
 
 from .messages import html_to_text
 
-AFTER_SCHOOL_CLUB = "AŠD"  # akce školní družiny, he goes there
+AFTER_SCHOOL_CLUB = "AŠD"  # akce školní družiny
+
+
+@dataclass(frozen=True)
+class EventFilter:
+    """Per-child rules on top of "his own + his class". Any rule matching = his event."""
+
+    club: bool = True  # goes to družina
+    club_group: str = ""  # his družina group ("oddělení"), e.g. "8"; empty = all groups
+    teachers: tuple[str, ...] = ()  # any event with one of these teachers
+
+    @classmethod
+    def from_options(cls, child: dict[str, Any]) -> EventFilter:
+        """Build from the child's settings (names as comma-separated text)."""
+
+        def names(key: str) -> tuple[str, ...]:
+            return tuple(
+                n.strip() for n in (child.get(key) or "").split(",") if n.strip()
+            )
+
+        return cls(
+            club=bool(child.get("events_club", True)),
+            club_group=str(child.get("events_club_group") or "").strip().rstrip("."),
+            teachers=names("events_teachers"),
+        )
+
+
+def _has_teacher(event: dict[str, Any], names: tuple[str, ...]) -> bool:
+    """Whether a listed name (case-insensitive, part of "Surname Name") teaches it."""
+    teachers = [(t.get("Name") or "").casefold() for t in event.get("Teachers") or []]
+    return any(n.casefold() in t for n in names for t in teachers)
 
 
 @dataclass(frozen=True)
@@ -81,17 +112,35 @@ def _slots(event: dict[str, Any]) -> list[SchoolEvent]:
     return result
 
 
+def club_groups(event: dict[str, Any]) -> set[str]:
+    """Družina groups an event names: "akce 3., 5. a 8. odd. ŠD" -> {"3", "5", "8"}."""
+    text = html_to_text(event.get("Description"))
+    match = re.search(r"((?:\d+\.\s*(?:,|a)?\s*)+)odd", text)
+    return set(re.findall(r"\d+", match.group(1))) if match else set()
+
+
+def _is_his_club(event: dict[str, Any], flt: EventFilter) -> bool:
+    if not flt.club:
+        return False
+    groups = club_groups(event)
+    # No group named = the whole družina
+    return not flt.club_group or not groups or flt.club_group in groups
+
+
 def parse_events(
     my: list[dict[str, Any]],
     public: list[dict[str, Any]],
     school_class: str | None,
+    flt: EventFilter | None = None,
 ) -> tuple[list[SchoolEvent], list[SchoolEvent]]:
     """Split events into (his, school-wide).
 
-    His: everything from `events/my`, public events for his class, družina events
-    without a class. School-wide: the other public events without a class.
-    Events only for other classes are dropped.
+    His: everything from `events/my`, public events for his class, his družina
+    events, events with one of his teachers. School-wide: the other public events
+    without a class (other groups' družina excluded). Events only for other
+    classes are dropped.
     """
+    flt = flt or EventFilter()
     mine: dict[str, dict[str, Any]] = {str(e["Id"]): e for e in my}
     school: dict[str, dict[str, Any]] = {}
     for event in public:
@@ -99,11 +148,18 @@ def parse_events(
         if eid in mine:
             continue
         classes = _classes(event)
-        if school_class and school_class in classes:
+        club = (
+            not classes
+            and (event.get("EventType") or {}).get("Abbrev") == AFTER_SCHOOL_CLUB
+        )
+        if (
+            (school_class and school_class in classes)
+            or (club and _is_his_club(event, flt))
+            or (flt.teachers and _has_teacher(event, flt.teachers))
+        ):
             mine[eid] = event
-        elif not classes:
-            kind = (event.get("EventType") or {}).get("Abbrev")
-            (mine if kind == AFTER_SCHOOL_CLUB else school)[eid] = event
+        elif not classes and not club:
+            school[eid] = event
     return (
         [s for e in mine.values() for s in _slots(e)],
         [s for e in school.values() for s in _slots(e)],

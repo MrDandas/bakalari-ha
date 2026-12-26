@@ -5,7 +5,9 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any
 
-from custom_components.bakalari.events import parse_events
+import pytest
+
+from custom_components.bakalari.events import EventFilter, club_groups, parse_events
 
 
 def _ev(
@@ -127,3 +129,71 @@ def test_bad_or_odd_slots() -> None:
     )
     (ev,), _ = parse_events([], [e], "2.C")
     assert (ev.uid, ev.start, ev.end) == ("A-2", date(2026, 10, 16), date(2026, 10, 17))
+
+
+def _teach(event: dict[str, Any], *names: str) -> dict[str, Any]:
+    event["Teachers"] = [{"Id": n, "Abbrev": "", "Name": n} for n in names]
+    return event
+
+
+@pytest.mark.parametrize(
+    ("description", "expected"),
+    [
+        ("akce 8. odd. ŠD", {"8"}),
+        ("akce ŠD 4. a 7. odd.", {"4", "7"}),
+        ("akce 3., 5. a 8. odd. ŠD", {"3", "5", "8"}),
+        ("akce 5., 6., 9. a 11. odd. ŠD", {"5", "6", "9", "11"}),
+        ("akcew 9. odd. ŠD", {"9"}),
+        ("Vezmi přezůvky", set()),
+        ("", set()),
+    ],
+)
+def test_club_groups(description: str, expected: set[str]) -> None:
+    """Group numbers come from the description."""
+    assert club_groups(_ev("A", kind="AŠD", Description=description)) == expected
+
+
+def test_club_group_filter() -> None:
+    """Družina: his group's events plus those naming no group (whole družina)."""
+    public = [
+        _ev("A", kind="AŠD", Description="akce 8. odd. ŠD"),
+        _ev("B", kind="AŠD", Description="akce 3., 5. a 8. odd. ŠD"),
+        _ev("C", kind="AŠD", Description="akce ŠD 7. odd."),
+        _ev("D", kind="AŠD"),
+    ]
+    mine, school = parse_events([], public, "2.C", EventFilter(club_group="8"))
+    assert sorted(_ids(mine)) == ["A-0", "B-0", "D-0"]
+    assert school == []  # other groups' družina is dropped, not school-wide
+
+
+def test_club_off() -> None:
+    """No družina at all: its events aren't his."""
+    mine, _ = parse_events([], [_ev("A", kind="AŠD")], "2.C", EventFilter(club=False))
+    assert mine == []
+
+
+def test_teacher_rule() -> None:
+    """Any event with one of the listed teachers is his, even if it's for another class."""
+    public = [
+        _teach(_ev("A", kind="KuA"), "Svobodová Jana"),
+        _teach(_ev("B", classes=["2.A (celá)"]), "Svobodová Jana"),
+        _teach(_ev("C", kind="KuA"), "Někdo Jiný"),
+    ]
+    mine, school = parse_events([], public, "2.C", EventFilter(teachers=("Svobodová",)))
+    assert sorted(_ids(mine)) == ["A-0", "B-0"]
+    assert _ids(school) == ["C-0"]
+
+
+def test_filter_from_options() -> None:
+    """Comma-separated text from the settings, blanks ignored."""
+    f = EventFilter.from_options(
+        {
+            "events_club": False,
+            "events_club_group": " 8. ",
+            "events_teachers": "Svobodová, ,Nováková",
+        }
+    )
+    assert f == EventFilter(
+        club=False, club_group="8", teachers=("Svobodová", "Nováková")
+    )
+    assert EventFilter.from_options({}) == EventFilter()
