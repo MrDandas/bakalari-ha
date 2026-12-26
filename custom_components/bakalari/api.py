@@ -8,7 +8,7 @@ from collections.abc import Awaitable, Callable
 from datetime import date, datetime, timedelta
 import logging
 from time import time
-from typing import Any, Literal, TypeVar, cast
+from typing import Any, Literal, NamedTuple, TypeVar, cast
 from urllib.parse import quote
 
 from async_bakalari_api import Absence, Bakalari, Homeworks, Marks, Timetable
@@ -48,6 +48,21 @@ _reauth_state: dict[str, float] = {}
 
 
 T = TypeVar("T")
+
+READBACK_DELAY = 2  # seconds between the two read-backs after sending an absence
+
+
+class _Endpoint(NamedTuple):
+    """Endpoint the library doesn't know, shaped like its EndPoint enum."""
+
+    endpoint: str
+    method: str
+
+
+_MESSAGE_TYPES = _Endpoint("/api/3/komens/message-types", "get")
+_SENT = _Endpoint("/api/3/komens/messages/sent", "post")
+_SEND = _Endpoint("/api/3/komens/message", "post")
+ABSENCE_TYPE = "OMLUVENKA"
 
 
 def _today() -> date:
@@ -654,3 +669,128 @@ class BakalariClient:
         )
         report = await Absence(lib).fetch()
         return report.as_dict()
+
+    # --- Absences (omluvenky) ---------------------------------------------
+    # Expected refusals come back as {"status": "refused", ...} so the chat can
+    # say why; an exception means nothing was sent.
+
+    @api_call(label="Absence draft", default={}, raise_errors=True)
+    async def async_absence_draft(
+        self, lib, start: datetime, end: datetime
+    ) -> dict[str, str]:
+        """Check an absence without sending it: teacher and overlaps."""
+        teacher = await self._absence_teacher(lib)
+        if isinstance(teacher, str):
+            return _refused(teacher)
+        if clash := _overlap(await self._sent_absences(lib), start, end):
+            return _refused(clash)
+        return {"status": "draft", "teacher": teacher[2], "message": ""}
+
+    @api_call(label="Send absence", default={}, raise_errors=True)
+    async def async_send_absence(
+        self, lib, start: datetime, end: datetime, reason: str
+    ) -> dict[str, str]:
+        """Send an absence once. `sent` only if the read-back shows it.
+
+        Runs under the global fetch lock, so the overlap check, the send and the
+        read-back can't interleave with a second send.
+        """
+        teacher = await self._absence_teacher(lib)
+        if isinstance(teacher, str):
+            return _refused(teacher)
+        rtype, code, name = teacher
+        before = await self._sent_absences(lib)
+        if clash := _overlap(before, start, end):
+            return _refused(clash)
+        known = {str(m.get("Id")) for m in before}
+        body = {
+            "MessageType": ABSENCE_TYPE,
+            "Title": "",
+            "Text": reason,
+            "RecipientType": rtype,
+            "Recipients": [code],
+            "Lifetime": None,
+            "DateFrom": start.isoformat(timespec="seconds"),
+            "DateTo": end.isoformat(timespec="seconds"),
+            "PreviousMessageId": None,
+            "CopyForClassTeacher": False,
+            "CopyForParent": False,
+            "EmailNotification": False,
+            "SendAsDirector": False,
+            "RequireConfirmation": False,
+            "TypeOfRatingId": None,
+            "Scale": None,
+            "Attachments": [],
+            "DraftDate": None,
+        }
+        try:
+            await lib.send_auth_request(_SEND, json=body)
+        except Exception as err:  # noqa: BLE001 - it may have arrived anyway
+            _LOGGER.warning("Sending an absence failed, checking the sent box: %s", err)
+        for attempt in range(2):
+            if attempt:
+                await asyncio.sleep(READBACK_DELAY)
+            try:
+                after = await self._sent_absences(lib)
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.warning("Reading sent absences failed: %s", err)
+                continue
+            if any(
+                str(m.get("Id")) not in known and _span(m) == (start, end)
+                for m in after
+            ):
+                return {"status": "sent", "teacher": name, "message": ""}
+        return {
+            "status": "unknown",
+            "teacher": name,
+            "message": "Nevím, jestli odešla. Zkontroluj aplikaci, znovu ji neposílej naslepo.",
+        }
+
+    @staticmethod
+    async def _absence_teacher(lib) -> tuple[str, str, str] | str:
+        """(recipient type, code, name) of the one default teacher, or why not."""
+        reply = await lib.send_auth_request(_MESSAGE_TYPES)
+        for mtype in reply["MessageTypes"]:
+            if mtype.get("Abbreviation") != ABSENCE_TYPE:
+                continue
+            found = [
+                (rtype["Code"], r["Code"], r.get("DisplayName") or r.get("Name") or "")
+                for rtype in mtype.get("RecipientsTypes") or []
+                for r in rtype.get("Recipients") or []
+                if r.get("IsDefault")
+            ]
+            if len(found) == 1:
+                return found[0]
+            return f"Škola nemá jednoho výchozího učitele pro omluvenky ({len(found)})."
+        return "Účet nemůže posílat omluvenky."
+
+    @staticmethod
+    async def _sent_absences(lib) -> list[dict[str, Any]]:
+        """Absences already sent from this login."""
+        reply = await lib.send_auth_request(_SENT, json={})
+        return [m for m in reply["Messages"] if m.get("Type") == ABSENCE_TYPE]
+
+
+def _refused(message: str) -> dict[str, str]:
+    return {"status": "refused", "teacher": "", "message": message}
+
+
+def _span(message: dict[str, Any]) -> tuple[datetime, datetime] | None:
+    try:
+        return (
+            datetime.fromisoformat(message["DateFrom"]),
+            datetime.fromisoformat(message["DateTo"]),
+        )
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _overlap(sent: list[dict[str, Any]], start: datetime, end: datetime) -> str | None:
+    """Why an absence for start-end would clash with one already sent, if it does."""
+    for message in sent:
+        span = _span(message)
+        if span and span[0] < end and span[1] > start:
+            a, b = (dt_util.as_local(x) for x in span)
+            until = f"{b:%H:%M}" if a.date() == b.date() else f"{b:%-d.%-m. %H:%M}"
+            return f"Na {a:%-d.%-m. %H:%M}–{until} už omluvenka je."
+    return None

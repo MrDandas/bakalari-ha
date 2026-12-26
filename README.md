@@ -1,7 +1,8 @@
 # Bakaláři for HomeAssistant
 
 > Osobní fork [schizza/bakalari-ha](https://github.com/schizza/bakalari-ha). Navíc umí spolehlivě hlásit nové zprávy
-> (i se stejným předmětem a po restartu) a potvrzovat je přes `bakalari.confirm_message`.
+> (i se stejným předmětem a po restartu), potvrzovat je přes `bakalari.confirm_message` a posílat omluvenky přes
+> `bakalari.send_absence`.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/schizza/bakalari-ha/ci.yml?branch=main)](https://github.com/schizza/bakalari-ha/actions) [![Validate](https://img.shields.io/github/actions/workflow/status/schizza/bakalari-ha/validate.yml?label=hassfest%20%26%20HACS&branch=main)](https://github.com/schizza/bakalari-ha/actions) [![HACS Custom](https://img.shields.io/badge/HACS-Custom-blue.svg)](https://hacs.xyz) [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.8%2B-41BDF5)](https://www.home-assistant.io/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![GitHub Downloads](https://img.shields.io/github/downloads/schizza/bakalari-ha/total?label=downloads%20%28all%20releases%29)
@@ -245,6 +246,14 @@ data:
 - `bakalari.confirm_message`
   - Parametry: `message_id` (povinné), `child_key` (volitelné).
   - Popis: Potvrdí zprávu, která potvrzení vyžaduje, a ověří, že ji server má opravdu potvrzenou. Jinak skončí chybou. Opakované potvrzení nevadí.
+
+- `bakalari.send_absence` (vrací odpověď, `response_variable`)
+  - Parametry: `command` (např. `18.12. 7:00-8:40 Logopedie`, `zítra`, `18.12.-19.12.`), nebo `start` + `end` (+ `reason`);
+    `today` (den, kdy byl příkaz napsán), `confirm` (výchozí `false` = jen náhled), `child_key` (volitelné).
+  - Bez času = celý den (00:00:00–23:59:59), bez důvodu = „Rodinné důvody“. Posílá se výchozímu učiteli pro omluvenky.
+  - Odpověď: `status` = `draft` | `sent` | `unknown` | `refused`, `message`, `child`, `teacher`, `start`, `end`, `whole_day`,
+    `reason`, `summary`. `sent` jen když ji server ukáže v odeslaných; `unknown` = zkontroluj aplikaci, sama se znovu neposílá.
+    Překryv s už odeslanou omluvenkou = `refused`. Chyba = nic neodešlo.
 
 - `bakalari.refresh_messages`
   - Popis: Okamžitě obnoví data zpráv.
