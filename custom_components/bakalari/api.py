@@ -63,6 +63,9 @@ _MESSAGE_TYPES = _Endpoint("/api/3/komens/message-types", "get")
 _SENT = _Endpoint("/api/3/komens/messages/sent", "post")
 _SEND = _Endpoint("/api/3/komens/message", "post")
 ABSENCE_TYPE = "OMLUVENKA"
+_USER = _Endpoint("/api/3/user", "get")
+_EVENTS_MY = _Endpoint("/api/3/events/my", "get")
+_EVENTS_PUBLIC = _Endpoint("/api/3/events/public", "get")
 
 
 def _today() -> date:
@@ -669,6 +672,19 @@ class BakalariClient:
         )
         report = await Absence(lib).fetch()
         return report.as_dict()
+
+    @api_call(
+        label="Events",
+        reauth_reason="Events",
+        default=cast(dict[str, Any] | None, None),
+    )
+    async def async_get_events(self, lib) -> dict[str, Any] | None:
+        """School events of this year and the child's class. None when it fails."""
+        user = await lib.send_auth_request(_USER)
+        my = (await lib.send_auth_request(_EVENTS_MY))["Events"]
+        public = (await lib.send_auth_request(_EVENTS_PUBLIC))["Events"]
+        school_class = ((user or {}).get("Class") or {}).get("Abbrev") or None
+        return {"class": school_class, "my": my, "public": public}
 
     # --- Absences (omluvenky) ---------------------------------------------
     # Expected refusals come back as {"status": "refused", ...} so the chat can

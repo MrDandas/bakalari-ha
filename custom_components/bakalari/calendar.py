@@ -21,6 +21,7 @@ from homeassistant.util import dt as dt_util
 
 from .children import Child, ChildrenIndex
 from .const import DOMAIN
+from .coordinator_events import BakalariEventsCoordinator
 from .coordinator_timetable import BakalariTimetableCoordinator
 from .entity import BakalariEntity
 
@@ -38,8 +39,14 @@ async def async_setup_entry(
     children_index: ChildrenIndex = data["children"]
     child_list: list[Child] = list(children_index.children)
 
-    entities: list[BakalariTimetableCalendar] = [
+    events: BakalariEventsCoordinator = data["events"]
+    entities: list[CalendarEntity] = [
         BakalariTimetableCalendar(coord, child) for child in child_list
+    ]
+    entities += [
+        BakalariEventsCalendar(events, child, which)
+        for child in child_list
+        for which in ("mine", "school")
     ]
 
     async_add_entities(entities)
@@ -390,3 +397,52 @@ def _weeks_version_marker(weeks: Iterable[Any]) -> int:
     for idx, w in enumerate(weeks):
         marker ^= (id(w) & 0xFFFF_FFFF) ^ (idx << 8)
     return marker & 0xFFFF_FFFF
+
+
+class BakalariEventsCalendar(BakalariEntity, CalendarEntity):
+    """School events of a child: `mine` (his class, his own, after-school club) or `school` (school-wide)."""
+
+    _attr_icon = "mdi:calendar-star"
+
+    def __init__(
+        self, coordinator: BakalariEventsCoordinator, child: Child, which: str
+    ) -> None:
+        """Initialize the calendar entity."""
+        super().__init__(coordinator, child)
+        self._which = which
+        self._attr_unique_id = (
+            f"{coordinator.entry.entry_id}:{child.key}:events_{which}"
+        )
+        label = "School events" if which == "mine" else "School-wide events"
+        self._attr_name = f"{label} - {child.short_name}"
+
+    def _calendar_events(self) -> list[CalendarEvent]:
+        coord: BakalariEventsCoordinator = self.coordinator  # type: ignore[assignment]
+        return [
+            CalendarEvent(
+                start=e.start,
+                end=e.end,
+                summary=e.title,
+                description=e.description or None,
+                uid=e.uid,
+            )
+            for e in coord.events(self.child.key, self._which)
+        ]
+
+    @property
+    def event(self) -> CalendarEvent | None:
+        """Return the current or next event."""
+        now = dt_util.now()
+        upcoming = [e for e in self._calendar_events() if e.end_datetime_local > now]
+        return min(upcoming, key=lambda e: e.start_datetime_local, default=None)
+
+    async def async_get_events(
+        self, hass: HomeAssistant, start_date: datetime, end_date: datetime
+    ) -> list[CalendarEvent]:
+        """Return events overlapping the range."""
+        events = [
+            e
+            for e in self._calendar_events()
+            if e.start_datetime_local < end_date and e.end_datetime_local > start_date
+        ]
+        return sorted(events, key=lambda e: e.start_datetime_local)

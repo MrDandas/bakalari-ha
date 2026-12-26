@@ -2,7 +2,7 @@
 
 > Osobní fork [schizza/bakalari-ha](https://github.com/schizza/bakalari-ha). Navíc umí spolehlivě hlásit nové zprávy
 > (i se stejným předmětem a po restartu), potvrzovat je přes `bakalari.confirm_message` a posílat omluvenky přes
-> `bakalari.send_absence`.
+> `bakalari.send_absence`, a ukazuje plán akcí ve dvou kalendářích (akce třídy + družina, akce celé školy).
 
 [![CI](https://img.shields.io/github/actions/workflow/status/schizza/bakalari-ha/ci.yml?branch=main)](https://github.com/schizza/bakalari-ha/actions) [![Validate](https://img.shields.io/github/actions/workflow/status/schizza/bakalari-ha/validate.yml?label=hassfest%20%26%20HACS&branch=main)](https://github.com/schizza/bakalari-ha/actions) [![HACS Custom](https://img.shields.io/badge/HACS-Custom-blue.svg)](https://hacs.xyz) [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.8%2B-41BDF5)](https://www.home-assistant.io/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![GitHub Downloads](https://img.shields.io/github/downloads/schizza/bakalari-ha/total?label=downloads%20%28all%20releases%29)
@@ -254,6 +254,11 @@ data:
   - Odpověď: `status` = `draft` | `sent` | `unknown` | `refused`, `message`, `child`, `teacher`, `start`, `end`, `whole_day`,
     `reason`, `summary`. `sent` jen když ji server ukáže v odeslaných; `unknown` = zkontroluj aplikaci, sama se znovu neposílá.
     Překryv s už odeslanou omluvenkou = `refused`. Chyba = nic neodešlo.
+
+- `bakalari.refresh_events`
+  - Popis: Okamžitě načte plán akcí (jinak každé 3 h přes den). Kalendáře „School events“ (akce jeho třídy, jeho vlastní a
+    družiny) a „School-wide events“ (akce bez třídy). Akce jen pro jiné třídy se nezobrazují. Třída se čte z účtu;
+    změna (2.C -> 3.C) vyvolá událost `bakalari_class_changed` (`child_key`, `child_name`, `old`, `new`).
 
 - `bakalari.refresh_messages`
   - Popis: Okamžitě obnoví data zpráv.

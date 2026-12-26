@@ -49,6 +49,7 @@ from .const import (
     SW_VERSION,
 )
 from .coordinator_absence import BakalariAbsenceCoordinator
+from .coordinator_events import BakalariEventsCoordinator, class_store
 from .coordinator_homeworks import BakalariHomeworksCoordinator
 from .coordinator_marks import BakalariMarksCoordinator
 from .coordinator_messages import BakalariMessagesCoordinator
@@ -299,6 +300,7 @@ def _service_handlers(
         "refresh_timetable": partial(_srv_refresh, hass, "timetable"),
         "refresh_absence": partial(_srv_refresh, hass, "absence"),
         "refresh_homeworks": partial(_srv_refresh, hass, "homeworks"),
+        "refresh_events": partial(_srv_refresh, hass, "events"),
         "sign_all_marks": partial(_srv_sign_marks, hass),
         "send_absence": partial(_srv_send_absence, hass),
     }
@@ -458,6 +460,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
     coord_absence = BakalariAbsenceCoordinator(hass, entry, children, _clients)
     coord_homeworks = BakalariHomeworksCoordinator(hass, entry, children, _clients)
+    coord_events = BakalariEventsCoordinator(hass, entry, children, _clients)
 
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = {
@@ -469,6 +472,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "noticeboard": coord_noticeboard,
         "absence": coord_absence,
         "homeworks": coord_homeworks,
+        "events": coord_events,
     }
 
     # The first refresh may report messages and automations react with an action
@@ -483,6 +487,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         coord_msgs.async_refresh(),
         coord_noticeboard.async_refresh(),
         coord_homeworks.async_refresh(),
+        coord_events.async_refresh(),
     )
 
     # Device Registry
@@ -539,4 +544,5 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Forget the reported messages and re-evaluate the repair issue."""
     for coordinator in (BakalariMessagesCoordinator, BakalariNoticeboardCoordinator):
         await SeenMessages(hass, entry.entry_id, coordinator.kind).async_remove()
+    await class_store(hass, entry.entry_id).async_remove()
     _async_update_multiple_entries_issue(hass)
