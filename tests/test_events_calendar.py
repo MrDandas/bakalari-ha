@@ -74,7 +74,14 @@ async def entry(hass: HomeAssistant, enable_custom_integrations: None, fake_api:
         options={CONF_CHILDREN: {"c1": child}},
     )
     e.add_to_hass(hass)
-    with patch.object(FakeLib, "send_auth_request", _answer):
+    with (
+        patch.object(FakeLib, "send_auth_request", _answer),
+        # Checks are skipped after 20:00; don't let the wall clock decide the tests
+        patch(
+            "custom_components.bakalari.coordinator_events.in_active_hours",
+            return_value=True,
+        ),
+    ):
         assert await hass.config_entries.async_setup(e.entry_id)
         await hass.async_block_till_done()
         yield e
