@@ -41,6 +41,25 @@ mark_message_as_seen:
       selector:
         text:
 
+confirm_message:
+  name: Confirm message
+  description: Confirm a message that asks for it, under the parent's login. Fails unless the server really has it confirmed.
+  fields:
+    message_id:
+      name: Message ID
+      description: Unique ID of the message.
+      required: true
+      example: "msg-abc"
+      selector:
+        text:
+    child_key:
+      name: Child key
+      description: Composite key "<server>|<user_id>". If omitted, the first child is used.
+      required: false
+      example: "https://skola.bakalari.cz|123456"
+      selector:
+        text:
+
 refresh_messages:
   name: Refresh messages
   description: Request an immediate refresh of the messages.

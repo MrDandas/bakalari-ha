@@ -25,7 +25,6 @@ def fake_api():
     """Replace the library classes the client instantiates."""
     with (
         patch("custom_components.bakalari.api.Bakalari", fakes.FakeLib),
-        patch("custom_components.bakalari.api.Komens", fakes.FakeKomens),
         patch("custom_components.bakalari.api.Timetable", fakes.FakeTimetable),
         patch("custom_components.bakalari.api.Marks", fakes.FakeMarks),
         patch("custom_components.bakalari.api.Absence", fakes.FakeAbsence),

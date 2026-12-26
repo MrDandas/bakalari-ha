@@ -1,5 +1,8 @@
 # Bakaláři for HomeAssistant
 
+> Osobní fork [schizza/bakalari-ha](https://github.com/schizza/bakalari-ha). Navíc umí spolehlivě hlásit nové zprávy
+> (i se stejným předmětem a po restartu) a potvrzovat je přes `bakalari.confirm_message`.
+
 [![CI](https://img.shields.io/github/actions/workflow/status/schizza/bakalari-ha/ci.yml?branch=main)](https://github.com/schizza/bakalari-ha/actions) [![Validate](https://img.shields.io/github/actions/workflow/status/schizza/bakalari-ha/validate.yml?label=hassfest%20%26%20HACS&branch=main)](https://github.com/schizza/bakalari-ha/actions) [![HACS Custom](https://img.shields.io/badge/HACS-Custom-blue.svg)](https://hacs.xyz) [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.8%2B-41BDF5)](https://www.home-assistant.io/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![GitHub Downloads](https://img.shields.io/github/downloads/schizza/bakalari-ha/total?label=downloads%20%28all%20releases%29)
 ![Latest release downloads](https://img.shields.io/github/downloads/schizza/bakalari-ha/latest/total?label=downloads%20%28latest%29)
@@ -120,13 +123,27 @@ action:
 
 ## Události pro zprávy (Komens)
 
-- Zprávy jsou také anotované příznakem `is_new`. Integrace udržuje in-memory cache již „viděných“ zpráv per dítě.
-- Při objevení nové zprávy se odpálí událost `bakalari_new_message`.
+- Při nové zprávě se odpálí událost `bakalari_new_message`, při novém příspěvku na nástěnce `bakalari_new_noticeboard_message`. Každá zpráva se hlásí jednou.
+- Seznam již nahlášených zpráv přežije restart HA. Zprávy, které přišly, když HA neběžel, se nahlásí po startu.
+- První úspěšné stažení (i u později přidaného dítěte) si stávající zprávy jen zapamatuje.
+- Kontroluje se každých 30 minut mezi 6:00 a 20:00. Mimo tyto hodiny se server nevolá, ani přes `bakalari.refresh_messages`. Výjimkou je start HA a znovunačtení integrace.
+- Když se stažení nepovede, je senzor `unavailable` (dříve ukazoval 0 zpráv).
 
 Payload:
 ```yaml
 child_key: <kompozitní klíč dítěte>
-message: <plný objekt zprávy z Bakalářů>
+child_name: <jméno dítěte>
+message:
+  mid: "<id zprávy>"
+  title: "<předmět>"
+  text: "<HTML>"
+  text_plain: "<text bez HTML, se zachovanými řádky a odkazy>"
+  sender: "<odesílatel>"
+  sent: "2026-10-05"
+  sent_at: "2026-10-05T14:30:00+02:00"
+  read: false
+  needs_confirm: false   # true = učitel čeká na potvrzení
+  attachments: [{ id: "<id>", name: "<soubor>" }]
 ```
 
 Příklad automatizace (notifikace):
@@ -139,10 +156,8 @@ trigger:
 action:
   - service: notify.mobile_app_telefon
     data:
-      title: "Nová zpráva – {{ trigger.event.data.message.subject or trigger.event.data.message.title }}"
-      message: >-
-        {{ (trigger.event.data.message.date | as_datetime).strftime('%-d. %-m. %Y') if trigger.event.data.message.date else '' }}
-        {{ trigger.event.data.message.preview or trigger.event.data.message.title }}
+      title: "Nová zpráva – {{ trigger.event.data.message.title }}"
+      message: "{{ trigger.event.data.message.text_plain }}"
       data:
         url: /lovelace/bakalari
 ```
@@ -225,7 +240,11 @@ data:
 
 - `bakalari.mark_message_as_seen`
   - Parametry: `message_id` (povinné), `child_key` (volitelné).
-  - Popis: Označí zprávu jako „viděnou“ a potlačí její opětovné hlášení jako novou.
+  - Popis: Označí zprávu na serveru jako přečtenou. Když to server odmítne, služba skončí chybou.
+
+- `bakalari.confirm_message`
+  - Parametry: `message_id` (povinné), `child_key` (volitelné).
+  - Popis: Potvrdí zprávu, která potvrzení vyžaduje, a ověří, že ji server má opravdu potvrzenou. Jinak skončí chybou. Opakované potvrzení nevadí.
 
 - `bakalari.refresh_messages`
   - Popis: Okamžitě obnoví data zpráv.
@@ -283,7 +302,7 @@ Příklad požadavku/odpovědi:
 ## Intervaly dotazování
 
 - Známky: klíč `scan_interval` (sekundy), výchozí 900 s. Probíhá s jitterem ±10 % kvůli omezení špiček.
-- Zprávy: klíč `scan_interval_messages` (sekundy), výchozí 3600 s. Také s jitterem ±10 %.
+- Zprávy a nástěnka: klíče `scan_interval_messages` a `scan_interval_noticeboard` (sekundy), výchozí 1800 s. Také s jitterem ±10 %. Jen mezi 6:00 a 20:00.
 - Rozvrh: klíč `scan_interval_timetable` (sekundy), výchozí 21600 s (6 h). Také s jitterem ±10 %.
 - Absence: klíč `scan_interval_absence` (sekundy), výchozí 3600 s. Také s jitterem ±10 %.
 - Úkoly: klíč `scan_interval_homeworks` (sekundy), výchozí 3600 s. Také s jitterem ±10 %.
@@ -378,7 +397,7 @@ Níže je stručný přehled vytvářených entit a jejich stavů/atributů.
   - Položky viz sekce Domácí úkoly
 
 Poznámky:
-- Každá známka i zpráva je anotovaná příznakem `is_new` (in-memory per dítě). Po restartu HA se nové položky mohou dočasně chovat jako „nové“, dokud proběhne první diff.
+- Každá známka i zpráva je anotovaná příznakem `is_new` (u známek in-memory per dítě). Po restartu HA se nové položky mohou dočasně chovat jako „nové“, dokud proběhne první diff.
 - Pro potlačení „novosti“ lze použít služby `bakalari.mark_as_seen` a `bakalari.mark_message_as_seen` (viz výše).
 
 ## Datové modely v koordinátorech
@@ -397,7 +416,7 @@ Tyto struktury najdeš v `coordinator.data`. Klíče jsou stabilní API pro senz
 - Koordinátor zpráv (Komens)
   - `messages_by_child`: mapování `child_key` → `list[message]` – každá zpráva má `is_new`
   - `last_sync_ok`: boolean
-  - Položka `message` je slovník dle API (např. `id`/`message_id`, `title`/`subject`, `date`/`created`, `preview`, `from`, `to`, …) + `is_new`.
+  - Položka `message` má pole jako v události `bakalari_new_message` + `is_new`.
 
 - Koordinátor rozvrhu
   - `timetable_by_child`: mapování `child_key` → `list[week]` – aktuální týden, +1 týden, -1 týden
