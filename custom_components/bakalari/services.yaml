@@ -155,7 +155,7 @@ send_message:
   fields:
     to:
       name: To
-      description: Teacher's name or part of it, accents don't matter. Must match exactly one teacher.
+      description: Teacher's name or part of it, accents don't matter. Must match exactly one teacher. To send, use the full name the preview returned.
       required: true
       example: "Nováková"
       selector:

@@ -258,6 +258,7 @@ data:
 - `bakalari.send_message` (vrací odpověď, `response_variable`)
   - Pošle zprávu (Komens) jednomu učiteli, nikdy skupině ani všem. Parametry: `to` (jméno nebo jeho část, i bez diakritiky; musí
     sedět právě na jednoho), `title`, `text`, `confirm` (výchozí `false` = jen náhled), `child_key` (volitelné).
+    K odeslání je potřeba celé jméno, tak jak ho vrátil náhled v `teacher`.
   - Odpověď: `status` = `draft` | `sent` | `unknown` | `refused` (stejný význam jako u omluvenky), `teacher` (celé jméno), `message`,
     `child`, `title`, `text`. Stejná zpráva podruhé do 10 minut = `refused`.
 

@@ -97,6 +97,7 @@ class BakalariClient:
         self._lib_lock = asyncio.Lock()
         self._save_lock = asyncio.Lock()
         self._last_tokens: tuple[str, str] | None = None
+        self._last_message: tuple[tuple[str, str, str], datetime] | None = None
 
         _LOGGER.debug(
             "[class=%s module=%s] Created BakalariClient instance for child_id=%s",
@@ -745,7 +746,7 @@ class BakalariClient:
         teacher = await self._teacher(lib, to)
         if isinstance(teacher, str):
             return _refused(teacher)
-        if _repeated(await self._sent(lib, MESSAGE_TYPE), title, text):
+        if self._is_repeat(await self._sent(lib, MESSAGE_TYPE), teacher, title, text):
             return _refused(REPEATED)
         return {"status": "draft", "teacher": teacher[1], "message": ""}
 
@@ -753,14 +754,22 @@ class BakalariClient:
     async def async_send_message(
         self, lib, to: str, title: str, text: str
     ) -> dict[str, str]:
-        """Send a message to one teacher, once. `sent` only if the read-back shows it."""
+        """Send a message to one teacher, once. `sent` only if the read-back shows it.
+
+        Needs the full name, as the preview returns it: part of a name could match
+        somebody else than the writer meant.
+        """
         teacher = await self._teacher(lib, to)
         if isinstance(teacher, str):
             return _refused(teacher)
         code, name = teacher
+        if _words(to) != _words(name):
+            return _refused(f"Pro odeslání zadej celé jméno: {name}")
         before = await self._sent(lib, MESSAGE_TYPE)
-        if _repeated(before, title, text):
+        if self._is_repeat(before, teacher, title, text):
             return _refused(REPEATED)
+        # Remembered before sending, so a retry after "unknown" can't send it twice
+        self._last_message = ((code, title, text), dt_util.now())
         known = {str(m.get("Id")) for m in before}
 
         async def arrived() -> bool:
@@ -771,6 +780,27 @@ class BakalariClient:
 
         body = _body(MESSAGE_TYPE, ONE_TEACHER, code, title, text)
         return await self._send_once(lib, body, name, arrived)
+
+    def _is_repeat(
+        self,
+        sent: list[dict[str, Any]],
+        teacher: tuple[str, str],
+        title: str,
+        text: str,
+    ) -> bool:
+        """Whether this message to this teacher left a moment ago (double click, retry)."""
+        code, name = teacher
+        since = dt_util.now() - REPEAT_WINDOW
+        if self._last_message:
+            message, when = self._last_message
+            if when > since and message == (code, title, text):
+                return True
+        return any(
+            _sent_after(m, since)
+            and _words(m.get("RelevantName") or "") == _words(name)
+            and _same(m, title, text)
+            for m in sent
+        )
 
     @staticmethod
     async def _send_once(
@@ -889,17 +919,12 @@ def _same(message: dict[str, Any], title: str, text: str) -> bool:
     ).split() == text.split()
 
 
-def _repeated(sent: list[dict[str, Any]], title: str, text: str) -> bool:
-    """Whether the same message left a moment ago (double click, retried automation)."""
-    since = dt_util.now() - REPEAT_WINDOW
-    for message in sent:
-        try:
-            when = datetime.fromisoformat(message["SentDate"])
-        except (KeyError, TypeError, ValueError):
-            continue
-        if when.tzinfo and when > since and _same(message, title, text):
-            return True
-    return False
+def _sent_after(message: dict[str, Any], since: datetime) -> bool:
+    try:
+        when = datetime.fromisoformat(message["SentDate"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    return when.tzinfo is not None and when > since
 
 
 def _refused(message: str) -> dict[str, str]:
