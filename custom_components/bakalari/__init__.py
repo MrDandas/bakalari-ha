@@ -76,12 +76,23 @@ SEND_ABSENCE_SCHEMA = vol.Schema(
         vol.Optional("confirm", default=False): cv.boolean,
     }
 )
+_TEXT = vol.All(cv.string, vol.Strip, vol.Length(min=1))
+SEND_MESSAGE_SCHEMA = vol.Schema(
+    {
+        vol.Optional("child_key"): cv.string,
+        vol.Required("to"): _TEXT,
+        vol.Required("title"): _TEXT,
+        vol.Required("text"): _TEXT,
+        vol.Optional("confirm", default=False): cv.boolean,
+    }
+)
 SERVICE_SCHEMAS = {
     "mark_message_as_seen": MESSAGE_SCHEMA,
     "confirm_message": MESSAGE_SCHEMA,
     "send_absence": SEND_ABSENCE_SCHEMA,
+    "send_message": SEND_MESSAGE_SCHEMA,
 }
-RESPONSE_ONLY = {"send_absence"}
+RESPONSE_ONLY = {"send_absence", "send_message"}
 
 
 class CustomFormatter(logging.Formatter):
@@ -269,6 +280,25 @@ async def _srv_send_absence(hass: HomeAssistant, call: ServiceCall) -> ServiceRe
     }
 
 
+async def _srv_send_message(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    """Preview (default) or send a message to one teacher."""
+    data = _runtime_data(hass)
+    child_key = _child_key(data, call)
+    client: BakalariClient = data["clients"][child_key]
+    to, title, text = call.data["to"], call.data["title"], call.data["text"]
+    act = (
+        client.async_send_message
+        if call.data["confirm"]
+        else client.async_message_draft
+    )
+    return {
+        **await act(to, title, text),
+        "child": data["children"].child_by_key(child_key).short_name,
+        "title": title,
+        "text": text,
+    }
+
+
 async def _srv_refresh(
     hass: HomeAssistant, coordinator: str, _call: ServiceCall
 ) -> None:
@@ -303,6 +333,7 @@ def _service_handlers(
         "refresh_events": partial(_srv_refresh, hass, "events"),
         "sign_all_marks": partial(_srv_sign_marks, hass),
         "send_absence": partial(_srv_send_absence, hass),
+        "send_message": partial(_srv_send_message, hass),
     }
 
 
