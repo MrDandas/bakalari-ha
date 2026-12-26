@@ -105,7 +105,7 @@
         "description": "Kalendář „School events“ = vlastní akce + akce třídy + tato pravidla. Stačí, když platí jedno.",
         "data": {
           "events_club": "Chodí do družiny",
-          "events_club_group": "Oddělení družiny (např. 8, prázdné = všechna)",
+          "events_club_group": "Oddělení družiny (např. 3, prázdné = všechna)",
           "events_teachers": "Akce s těmito učiteli (příjmení, oddělit čárkou)"
         }
       }

@@ -17,7 +17,7 @@ class EventFilter:
     """Per-child rules on top of "his own + his class". Any rule matching = his event."""
 
     club: bool = True  # goes to družina
-    club_group: str = ""  # his družina group ("oddělení"), e.g. "8"; empty = all groups
+    club_group: str = ""  # his družina group ("oddělení"), e.g. "3"; empty = all groups
     teachers: tuple[str, ...] = ()  # any event with one of these teachers
 
     @classmethod
@@ -113,7 +113,7 @@ def _slots(event: dict[str, Any]) -> list[SchoolEvent]:
 
 
 def club_groups(event: dict[str, Any]) -> set[str]:
-    """Družina groups an event names: "akce 3., 5. a 8. odd. ŠD" -> {"3", "5", "8"}."""
+    """Družina groups an event names: "akce 1., 3. a 5. odd. ŠD" -> {"1", "3", "5"}."""
     text = html_to_text(event.get("Description"))
     match = re.search(r"((?:\d+\.\s*(?:,|a)?\s*)+)odd", text)
     return set(re.findall(r"\d+", match.group(1))) if match else set()

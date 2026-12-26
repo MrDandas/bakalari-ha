@@ -139,9 +139,9 @@ def _teach(event: dict[str, Any], *names: str) -> dict[str, Any]:
 @pytest.mark.parametrize(
     ("description", "expected"),
     [
-        ("akce 8. odd. ŠD", {"8"}),
+        ("akce 3. odd. ŠD", {"3"}),
         ("akce ŠD 4. a 7. odd.", {"4", "7"}),
-        ("akce 3., 5. a 8. odd. ŠD", {"3", "5", "8"}),
+        ("akce 1., 3. a 5. odd. ŠD", {"1", "3", "5"}),
         ("akce 5., 6., 9. a 11. odd. ŠD", {"5", "6", "9", "11"}),
         ("akcew 9. odd. ŠD", {"9"}),
         ("Vezmi přezůvky", set()),
@@ -156,12 +156,12 @@ def test_club_groups(description: str, expected: set[str]) -> None:
 def test_club_group_filter() -> None:
     """Družina: his group's events plus those naming no group (whole družina)."""
     public = [
-        _ev("A", kind="AŠD", Description="akce 8. odd. ŠD"),
-        _ev("B", kind="AŠD", Description="akce 3., 5. a 8. odd. ŠD"),
+        _ev("A", kind="AŠD", Description="akce 3. odd. ŠD"),
+        _ev("B", kind="AŠD", Description="akce 1., 3. a 5. odd. ŠD"),
         _ev("C", kind="AŠD", Description="akce ŠD 7. odd."),
         _ev("D", kind="AŠD"),
     ]
-    mine, school = parse_events([], public, "2.C", EventFilter(club_group="8"))
+    mine, school = parse_events([], public, "2.C", EventFilter(club_group="3"))
     assert sorted(_ids(mine)) == ["A-0", "B-0", "D-0"]
     assert school == []  # other groups' družina is dropped, not school-wide
 
@@ -189,11 +189,11 @@ def test_filter_from_options() -> None:
     f = EventFilter.from_options(
         {
             "events_club": False,
-            "events_club_group": " 8. ",
+            "events_club_group": " 3. ",
             "events_teachers": "Svobodová, ,Nováková",
         }
     )
     assert f == EventFilter(
-        club=False, club_group="8", teachers=("Svobodová", "Nováková")
+        club=False, club_group="3", teachers=("Svobodová", "Nováková")
     )
     assert EventFilter.from_options({}) == EventFilter()
