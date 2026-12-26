@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable, Coroutine
+from datetime import time
 from functools import partial
 import logging
 from typing import Any
@@ -235,8 +236,8 @@ def _absence_request(call: ServiceCall) -> AbsenceRequest:
         start=local_start,
         end=local_end,
         reason=call.data.get("reason") or DEFAULT_REASON,
-        whole_day=(local_start.hour, local_start.minute) == (0, 0)
-        and (local_end.hour, local_end.minute) == (23, 59),
+        whole_day=local_start.time() == time(0, 0)
+        and local_end.time() == time(23, 59, 59),
     )
 
 

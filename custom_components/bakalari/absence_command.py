@@ -65,7 +65,8 @@ def parse_absence_command(text: str, today: date, tz: tzinfo) -> AbsenceRequest:
 
     Raises ValueError with a Czech message meant for the chat.
     """
-    tokens = text.split()
+    # Phones add spaces around dashes: "7:00 - 8:40", "18.12. – 19.12."
+    tokens = re.sub(r"\s*[-–]\s*", "-", text.strip()).split()
     days = _days(tokens[0], today) if tokens else None
     if days is None:
         raise ValueError(f"Nevím, který den. {USAGE}")
@@ -89,6 +90,8 @@ def parse_absence_command(text: str, today: date, tz: tzinfo) -> AbsenceRequest:
     else:
         start = datetime.combine(first, time(0, 0), tz)
         end = datetime.combine(last, time(23, 59, 59), tz)
+        if rest and re.match(r"^[\d-]", rest[0]):
+            raise ValueError(f"Nerozumím času „{rest[0]}“. {USAGE}")
 
     return AbsenceRequest(
         start=start,

@@ -41,7 +41,10 @@ def test_part_day_with_reason() -> None:
     assert r.reason == "Logopedie u paní X"
 
 
-@pytest.mark.parametrize("times", ["7-8:40", "7:00–8:40", "7.00-8.40", "07:00-08:40"])
+@pytest.mark.parametrize(
+    "times",
+    ["7-8:40", "7:00–8:40", "7.00-8.40", "07:00-08:40", "7:00 - 8:40", "7 –8:40"],
+)
 def test_time_forms(times: str) -> None:
     """Time forms."""
     r = _p(f"18.12. {times}")
@@ -79,6 +82,21 @@ def test_range_of_days() -> None:
     assert r.reason == "Hory"
 
 
+def test_range_with_spaces() -> None:
+    """`18.12. - 19.12.` is a range, not a day with reason "- 19.12."."""
+    r = _p("18.12. - 19.12. Hory")
+    assert (r.start.date(), r.end.date(), r.reason) == (
+        date(2026, 12, 18),
+        date(2026, 12, 19),
+        "Hory",
+    )
+
+
+def test_reason_with_dash_inside_kept() -> None:
+    """A dash inside the reason only loses its spaces."""
+    assert _p("18.12. 7:00-8:40 Logopedie - kontrola").reason == "Logopedie-kontrola"
+
+
 def test_reason_only_after_date() -> None:
     """Reason only after date."""
     assert _p("zítra nemoc").reason == "nemoc"
@@ -98,6 +116,9 @@ def test_reason_only_after_date() -> None:
         "19.12.-18.12.",
         "18.12.-19.12. 7:00-8:00",
         "1.12.-31.1.",
+        "18.12. 7:00-",
+        "18.12. 8 Logopedie",
+        "18.12. 7:00 8:40",
     ],
 )
 def test_refused(text: str) -> None:
