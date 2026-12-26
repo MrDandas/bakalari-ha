@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta
 import logging
 from time import time
 from typing import Any, Literal, NamedTuple, TypeVar, cast
+import unicodedata
 from urllib.parse import quote
 
 from async_bakalari_api import Absence, Bakalari, Homeworks, Marks, Timetable
@@ -36,7 +37,7 @@ from .const import (
     RATE_LIMIT_EXCEEDED,
     ChildRecord,
 )
-from .messages import parse_message
+from .messages import html_to_text, parse_message
 from .utils import redact_child_info, school_year_bounds
 
 _LOGGER = logging.getLogger(__name__)
@@ -49,7 +50,7 @@ _reauth_state: dict[str, float] = {}
 
 T = TypeVar("T")
 
-READBACK_DELAY = 2  # seconds between the two read-backs after sending an absence
+READBACK_DELAY = 2  # seconds between the two read-backs after sending
 
 
 class _Endpoint(NamedTuple):
@@ -63,6 +64,9 @@ _MESSAGE_TYPES = _Endpoint("/api/3/komens/message-types", "get")
 _SENT = _Endpoint("/api/3/komens/messages/sent", "post")
 _SEND = _Endpoint("/api/3/komens/message", "post")
 ABSENCE_TYPE = "OMLUVENKA"
+MESSAGE_TYPE = "OBECNA"
+ONE_TEACHER = "U"  # recipient type; the others are groups or every teacher
+REPEAT_WINDOW = timedelta(minutes=10)
 _USER = _Endpoint("/api/3/user", "get")
 _EVENTS_MY = _Endpoint("/api/3/events/my", "get")
 _EVENTS_PUBLIC = _Endpoint("/api/3/events/public", "get")
@@ -719,48 +723,103 @@ class BakalariClient:
         if clash := _overlap(before, start, end):
             return _refused(clash)
         known = {str(m.get("Id")) for m in before}
-        body = {
-            "MessageType": ABSENCE_TYPE,
-            "Title": "",
-            "Text": reason,
-            "RecipientType": rtype,
-            "Recipients": [code],
-            "Lifetime": None,
+        body = _body(ABSENCE_TYPE, rtype, code, "", reason) | {
             "DateFrom": start.isoformat(timespec="seconds"),
             "DateTo": end.isoformat(timespec="seconds"),
-            "PreviousMessageId": None,
-            "CopyForClassTeacher": False,
-            "CopyForParent": False,
-            "EmailNotification": False,
-            "SendAsDirector": False,
-            "RequireConfirmation": False,
-            "TypeOfRatingId": None,
-            "Scale": None,
-            "Attachments": [],
-            "DraftDate": None,
         }
+
+        async def arrived() -> bool:
+            after = await self._sent_absences(lib)
+            return any(
+                str(m.get("Id")) not in known and _span(m) == (start, end)
+                for m in after
+            )
+
+        return await self._send_once(lib, body, name, arrived)
+
+    @api_call(label="Message preview", default={}, raise_errors=True)
+    async def async_message_draft(
+        self, lib, to: str, title: str, text: str
+    ) -> dict[str, str]:
+        """Check a message without sending it: who gets it, and whether it's a repeat."""
+        teacher = await self._teacher(lib, to)
+        if isinstance(teacher, str):
+            return _refused(teacher)
+        if _repeated(await self._sent(lib, MESSAGE_TYPE), title, text):
+            return _refused(REPEATED)
+        return {"status": "draft", "teacher": teacher[1], "message": ""}
+
+    @api_call(label="Send message", default={}, raise_errors=True)
+    async def async_send_message(
+        self, lib, to: str, title: str, text: str
+    ) -> dict[str, str]:
+        """Send a message to one teacher, once. `sent` only if the read-back shows it."""
+        teacher = await self._teacher(lib, to)
+        if isinstance(teacher, str):
+            return _refused(teacher)
+        code, name = teacher
+        before = await self._sent(lib, MESSAGE_TYPE)
+        if _repeated(before, title, text):
+            return _refused(REPEATED)
+        known = {str(m.get("Id")) for m in before}
+
+        async def arrived() -> bool:
+            after = await self._sent(lib, MESSAGE_TYPE)
+            return any(
+                str(m.get("Id")) not in known and _same(m, title, text) for m in after
+            )
+
+        body = _body(MESSAGE_TYPE, ONE_TEACHER, code, title, text)
+        return await self._send_once(lib, body, name, arrived)
+
+    @staticmethod
+    async def _send_once(
+        lib,
+        body: dict[str, Any],
+        teacher: str,
+        arrived: Callable[[], Awaitable[bool]],
+    ) -> dict[str, str]:
+        """Post once, then ask the sent box: the reply to the post proves nothing."""
         try:
             await lib.send_auth_request(_SEND, json=body)
         except Exception as err:  # noqa: BLE001 - it may have arrived anyway
-            _LOGGER.warning("Sending an absence failed, checking the sent box: %s", err)
+            _LOGGER.warning("Sending failed, checking the sent box: %s", err)
         for attempt in range(2):
             if attempt:
                 await asyncio.sleep(READBACK_DELAY)
             try:
-                after = await self._sent_absences(lib)
+                if await arrived():
+                    return {"status": "sent", "teacher": teacher, "message": ""}
             except Exception as err:  # noqa: BLE001
-                _LOGGER.warning("Reading sent absences failed: %s", err)
-                continue
-            if any(
-                str(m.get("Id")) not in known and _span(m) == (start, end)
-                for m in after
-            ):
-                return {"status": "sent", "teacher": name, "message": ""}
+                _LOGGER.warning("Reading the sent box failed: %s", err)
         return {
             "status": "unknown",
-            "teacher": name,
+            "teacher": teacher,
             "message": "Nevím, jestli odešla. Zkontroluj aplikaci, znovu ji neposílej naslepo.",
         }
+
+    @staticmethod
+    async def _teacher(lib, to: str) -> tuple[str, str] | str:
+        """(code, name) of the one teacher whose name has all words of `to`, or why not."""
+        reply = await lib.send_auth_request(_MESSAGE_TYPES)
+        everyone = [
+            (r["Code"], r.get("DisplayName") or r.get("Name") or "")
+            for mtype in reply["MessageTypes"]
+            if mtype.get("Abbreviation") == MESSAGE_TYPE
+            for rtype in mtype.get("RecipientsTypes") or []
+            if rtype.get("Code") == ONE_TEACHER
+            for r in rtype.get("Recipients") or []
+        ]
+        if not everyone:
+            return "Účet nemůže posílat zprávy učitelům."
+        wanted = _words(to)
+        found = [t for t in everyone if wanted and wanted <= _words(t[1])]
+        if len(found) == 1:
+            return found[0]
+        if not found:
+            return f"Učitele „{to}“ jsem nenašel."
+        names = ", ".join(name for _, name in found[:5])
+        return f"„{to}“ není jednoznačné: {names}{' …' if len(found) > 5 else ''}."
 
     @staticmethod
     async def _absence_teacher(lib) -> tuple[str, str, str] | str:
@@ -780,11 +839,67 @@ class BakalariClient:
             return f"Škola nemá jednoho výchozího učitele pro omluvenky ({len(found)})."
         return "Účet nemůže posílat omluvenky."
 
-    @staticmethod
-    async def _sent_absences(lib) -> list[dict[str, Any]]:
+    async def _sent_absences(self, lib) -> list[dict[str, Any]]:
         """Absences already sent from this login."""
+        return await self._sent(lib, ABSENCE_TYPE)
+
+    @staticmethod
+    async def _sent(lib, kind: str) -> list[dict[str, Any]]:
+        """Messages of one type already sent from this login."""
         reply = await lib.send_auth_request(_SENT, json={})
-        return [m for m in reply["Messages"] if m.get("Type") == ABSENCE_TYPE]
+        return [m for m in reply["Messages"] if m.get("Type") == kind]
+
+
+REPEATED = "Stejnou zprávu jsi poslal před chvílí."
+
+
+def _body(kind: str, rtype: str, code: str, title: str, text: str) -> dict[str, Any]:
+    return {
+        "MessageType": kind,
+        "Title": title,
+        "Text": text,
+        "RecipientType": rtype,
+        "Recipients": [code],
+        "Lifetime": None,
+        "DateFrom": None,
+        "DateTo": None,
+        "PreviousMessageId": None,
+        "CopyForClassTeacher": False,
+        "CopyForParent": False,
+        "EmailNotification": False,
+        "SendAsDirector": False,
+        "RequireConfirmation": False,
+        "TypeOfRatingId": None,
+        "Scale": None,
+        "Attachments": [],
+        "DraftDate": None,
+    }
+
+
+def _words(name: str) -> set[str]:
+    """Words of a name without accents and case, so "novakova" finds "Nováková"."""
+    plain = unicodedata.normalize("NFKD", name.casefold())
+    return set("".join(c for c in plain if not unicodedata.combining(c)).split())
+
+
+def _same(message: dict[str, Any], title: str, text: str) -> bool:
+    """Whether a sent message is this one; the server stores the text as HTML."""
+    return (message.get("Title") or "").split() == title.split() and html_to_text(
+        message.get("Text")
+    ).split() == text.split()
+
+
+def _repeated(sent: list[dict[str, Any]], title: str, text: str) -> bool:
+    """Whether the same message left a moment ago (double click, retried automation)."""
+    since = dt_util.now() - REPEAT_WINDOW
+    for message in sent:
+        try:
+            when = datetime.fromisoformat(message["SentDate"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if when.tzinfo and when > since and _same(message, title, text):
+            return True
+    return False
 
 
 def _refused(message: str) -> dict[str, str]:

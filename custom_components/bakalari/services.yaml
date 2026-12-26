@@ -146,6 +146,44 @@ send_absence:
       selector:
         text:
 
+send_message:
+  name: Send message
+  description: >-
+    Send a message (Komens) to one teacher, under the parent's login. Never to groups or all teachers.
+    Without confirm it only returns a preview with the teacher's full name. With confirm it sends once,
+    and says "sent" only when the server shows it. Returns status draft / sent / unknown / refused with a message.
+  fields:
+    to:
+      name: To
+      description: Teacher's name or part of it, accents don't matter. Must match exactly one teacher.
+      required: true
+      example: "Nováková"
+      selector:
+        text:
+    title:
+      name: Subject
+      required: true
+      selector:
+        text:
+    text:
+      name: Text
+      required: true
+      selector:
+        text:
+          multiline: true
+    confirm:
+      name: Send
+      description: Really send. Off = preview only.
+      default: false
+      selector:
+        boolean:
+    child_key:
+      name: Child key
+      description: Composite key "<server>|<user_id>". If omitted, the first child is used.
+      required: false
+      selector:
+        text:
+
 refresh_events:
   name: Refresh school events
   description: Fetch school events (plán akcí) now instead of waiting for the next check.

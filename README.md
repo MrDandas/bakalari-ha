@@ -255,6 +255,12 @@ data:
     `reason`, `summary`. `sent` jen když ji server ukáže v odeslaných; `unknown` = zkontroluj aplikaci, sama se znovu neposílá.
     Překryv s už odeslanou omluvenkou = `refused`. Chyba = nic neodešlo.
 
+- `bakalari.send_message` (vrací odpověď, `response_variable`)
+  - Pošle zprávu (Komens) jednomu učiteli, nikdy skupině ani všem. Parametry: `to` (jméno nebo jeho část, i bez diakritiky; musí
+    sedět právě na jednoho), `title`, `text`, `confirm` (výchozí `false` = jen náhled), `child_key` (volitelné).
+  - Odpověď: `status` = `draft` | `sent` | `unknown` | `refused` (stejný význam jako u omluvenky), `teacher` (celé jméno), `message`,
+    `child`, `title`, `text`. Stejná zpráva podruhé do 10 minut = `refused`.
+
 - `bakalari.refresh_events`
   - Popis: Okamžitě načte plán akcí (jinak každé 3 h přes den). Kalendáře „School events“ (akce jeho třídy, jeho vlastní a
     družiny) a „School-wide events“ (akce bez třídy). Akce jen pro jiné třídy se nezobrazují. Třída se čte z účtu;
