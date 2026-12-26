@@ -10,6 +10,9 @@ views:
       - type: grid
         column_span: 2
         cards:
+          - type: custom:school-progress-card
+            grid_options:
+              columns: full
           - type: custom:school-timetable-card
             entity: sensor.CHANGE_ME_rozvrh_anna
             title: Timetable

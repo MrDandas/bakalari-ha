@@ -1,4 +1,5 @@
 // Dashboard cards for this fork of the Bakaláři integration. Setup: README.md next to this file.
+//   custom:school-progress-card   week, month, half and school year as progress lines
 //   custom:school-timetable-card  week timetable, click a lesson for details
 //   custom:school-events-card     upcoming events, click one to unfold it
 //   custom:school-messages-card   messages card from "Bakaláři Cards" with unread ones highlighted
@@ -407,3 +408,107 @@ customElements.whenDefined("bakalari-grades-all").then(() => {
   customElements.get("bakalari-grades-all").prototype._safeNum = (n, digits = 3) =>
     n == null || n === "" || !Number.isFinite(Number(n)) ? "—" : String(+Number(n).toFixed(digits));
 });
+
+// ---------- Progress ----------
+// Week, month, school half and school year as lines of blocks: a day, a day, a week and a month each.
+//   type: custom:school-progress-card
+//   half_end: "2027-01-28"      (optional, last day of the first half; default = last Thursday of January)
+//   year_end: "2027-06-30"      (optional, last school day; default = 30 June)
+
+const dayStart = (y, m, d) => new Date(y, m, d);
+const addDays = (date, n) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + n);
+
+// -> [{name, goal, blocks: [{from, to, label}], left}], `to` is exclusive
+export function progressLines(now, config = {}) {
+  const today = dayStart(now.getFullYear(), now.getMonth(), now.getDate());
+  const parse = (key, fallback) => (key ? addDays(localDate(key), 0) : fallback);
+  const days = (from, to) => { const out = []; for (let d = from; d < to; d = addDays(d, 1)) out.push({ from: d, to: addDays(d, 1), label: `${DAYS[d.getDay()]} ${dayLabel(dateKey(d))}` }); return out; };
+  const monday = addDays(today, -((today.getDay() + 6) % 7));
+
+  const start = today.getMonth() >= 8 ? today.getFullYear() : today.getFullYear() - 1; // school year starts 1 September
+  const yearFrom = dayStart(start, 8, 1), yearTo = addDays(parse(config.year_end, dayStart(start + 1, 5, 30)), 1);
+  const jan31 = dayStart(start + 1, 0, 31);
+  const halfTo = addDays(parse(config.half_end, addDays(jan31, -((jan31.getDay() + 3) % 7))), 1);
+  const secondHalf = today >= dayStart(start + 1, 1, 1); // the days between the halves still belong to the first
+  const [halfFrom, halfEnd] = secondHalf ? [dayStart(start + 1, 1, 1), yearTo] : [yearFrom, halfTo];
+
+  const weeks = [];
+  for (let d = halfFrom; d < halfEnd;) {
+    const next = addDays(d, 7 - ((d.getDay() + 6) % 7)), to = next < halfEnd ? next : halfEnd;
+    weeks.push({ from: d, to, label: `${dayLabel(dateKey(d))} – ${dayLabel(dateKey(addDays(to, -1)))}` });
+    d = to;
+  }
+  const months = [];
+  for (let d = yearFrom; d < yearTo;) {
+    const next = dayStart(d.getFullYear(), d.getMonth() + 1, 1), to = next < yearTo ? next : yearTo;
+    months.push({ from: d, to, label: MONTHS[d.getMonth()] });
+    d = to;
+  }
+  const line = (name, goal, blocks, done) => {
+    const from = blocks[0].from, to = blocks[blocks.length - 1].to;
+    const left = Math.max(0, Math.round((to - today) / 86400000)); // today counts, it isn't over yet
+    return { name, goal, blocks, percent: Math.min(100, Math.max(0, Math.floor(((now - from) / (to - from)) * 100))),
+      left: left ? `${left} ${left === 1 ? "day" : "days"} left` : done };
+  };
+  return [
+    line("Week", "🎉", days(monday, addDays(monday, 5)), "weekend!"),
+    line(new Intl.DateTimeFormat("en", { month: "long" }).format(today), "📅",
+      days(dayStart(today.getFullYear(), today.getMonth(), 1), dayStart(today.getFullYear(), today.getMonth() + 1, 1)), ""),
+    line(secondHalf ? "2nd half" : "1st half", "📜", weeks, "report card!"),
+    line("School year", "🏖️", months, "summer holidays!"),
+  ];
+}
+
+const PROGRESS_STYLE = `
+  :host { display: block; }
+  ha-card { padding: 14px 16px; color: var(--primary-text-color); container-type: inline-size; }
+  .row { display: grid; grid-template-columns: 92px 1fr 28px 150px; align-items: center; gap: 12px; padding: 5px 0; }
+  .name { font-weight: 600; }
+  .line { display: flex; gap: 3px; height: 14px; }
+  .block { position: relative; min-width: 0; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--c) 17%, transparent); }
+  .block:first-child { border-radius: 8px 4px 4px 8px; } .block:last-child { border-radius: 4px 8px 8px 4px; }
+  .block i { position: absolute; inset: 0 auto 0 0; background: var(--c); }
+  .block.now { box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 55%, transparent); animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 18%, transparent); } }
+  @media (prefers-reduced-motion: reduce) { .block.now { animation: none; } }
+  .goal { font-size: 1.15rem; text-align: center; filter: grayscale(1); opacity: .55; }
+  .goal.reached { filter: none; opacity: 1; }
+  .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .num small { color: var(--secondary-text-color); margin-left: 6px; }
+  @container (max-width: 620px) {
+    .row { grid-template-columns: 1fr auto 22px; gap: 4px 8px; padding: 6px 0; }
+    .name { order: 1; } .num { order: 2; } .goal { order: 3; } .line { order: 4; grid-column: 1 / -1; gap: 2px; height: 12px; }
+  }`;
+const LINE_HUES = [165, 200, 265, 325];
+
+class SchoolProgressCard extends HTMLElement {
+  setConfig(config) { this._config = config; this._minute = null; }
+
+  set hass(_) {
+    const minute = Math.floor(Date.now() / 60000);
+    if (minute === this._minute) return;
+    this._minute = minute;
+    this._render();
+  }
+
+  getCardSize() { return 3; }
+  getGridOptions() { return { columns: "full" }; }
+
+  _render() {
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" }).innerHTML = `<style>${PROGRESS_STYLE}</style><ha-card><div id="body"></div></ha-card>`;
+    const now = new Date();
+    this.shadowRoot.getElementById("body").innerHTML = progressLines(now, this._config).map((l, i) => `
+      <div class="row" style="--c:hsl(${LINE_HUES[i]} 65% 52%)">
+        <div class="name">${esc(l.name)}</div>
+        <div class="line" role="progressbar" aria-label="${esc(l.name)}" aria-valuenow="${l.percent}">${l.blocks.map((b) => {
+          const done = Math.min(1, Math.max(0, (now - b.from) / (b.to - b.from)));
+          return `<div class="block${done > 0 && done < 1 ? " now" : ""}" style="flex:${Math.round((b.to - b.from) / 86400000)}" title="${esc(b.label)}"><i style="width:${(done * 100).toFixed(1)}%"></i></div>`;
+        }).join("")}</div>
+        <div class="goal${l.percent === 100 ? " reached" : ""}">${l.goal}</div>
+        <div class="num"><b>${l.percent} %</b><small>${esc(l.left)}</small></div>
+      </div>`).join("");
+  }
+}
+
+customElements.define("school-progress-card", SchoolProgressCard);
+window.customCards.push({ type: "school-progress-card", name: "School progress", description: "Week, month, half and school year as progress lines" });

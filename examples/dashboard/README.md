@@ -43,5 +43,7 @@ a vlastní rodičovský účet do Bakalářů. Přihlašovací údaje zůstávaj
 - Kliknutí na hodinu nebo akci ukáže podrobnosti. Nepřečtená zpráva je zvýrazněná, ikona podpisu ji označí jako přečtenou
   i v Bakalářích.
 - O prázdninách a víkendech rozvrh ukazuje nejbližší týden, kdy je škola.
+- Konec pololetí se počítá jako poslední čtvrtek v lednu a konec roku jako 30. června. Když to letos nesedí, přidej kartě
+  `school-progress-card` volby `half_end: "2027-01-28"` a `year_end: "2027-06-30"`.
 - Barvy předmětů jsou v `school-cards.js` nahoře (`HUES`).
 - Akce družiny bez uvedeného oddělení se ukazují všem, škola je tak někdy zadá.
