@@ -1,3 +1,7 @@
+## v1.14.0 - 2026-12-26
+
+Settings, entity names, errors and docs are in English; data from Bakaláři stays as the school wrote it. Existing entity ids don't change. Absence commands also take today, tomorrow and yesterday. See PRs #7 and #8.
+
 ## v1.9.0 - 2026-12-03
 
 ### What's New
