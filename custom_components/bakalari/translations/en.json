@@ -1,0 +1,146 @@
+{
+  "title": "Bakaláři",
+  "config": {
+    "error": {
+      "loading_failed": "Could not load the schools from the server or the cache.",
+      "invalid_auth": "Wrong username or password.",
+      "cannot_connect": "Can't connect to the server.",
+      "unknown": "Unknown error."
+    },
+    "abort": {
+      "reauth_entry_not_found": "No child with this username.",
+      "reauth_missing_context": "The child to log in again is no longer configured.",
+      "reauth_successful": "Logged in again."
+    },
+    "step": {
+      "user": {
+        "title": "Bakaláři",
+        "data": {
+          "retry": "Try again"
+        }
+      },
+      "select_city": {
+        "title": "Pick the town",
+        "data": {
+          "city": "Town"
+        }
+      },
+      "select_school": {
+        "title": "Pick the school",
+        "data": {
+          "school": "School"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Log in again",
+        "description": "Enter the password for {displayName} ({username}).",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "progress": {
+      "loading_schools": "Loading the school list, please wait..."
+    }
+  },
+  "options": {
+    "error": {
+      "invalid_login": "Wrong username or password.",
+      "cannot_connect": "Can't connect to the server."
+    },
+    "step": {
+      "init": {
+        "title": "Bakaláři settings",
+        "description": "{notice}",
+        "data": {
+          "action": "What to do"
+        }
+      },
+      "add_child": {
+        "title": "Add a child",
+        "data": {
+          "name": "First name",
+          "surname": "Last name"
+        }
+      },
+      "select_child_to_edit": {
+        "title": "Edit a child",
+        "data": {
+          "action": "Child"
+        }
+      },
+      "edit_child": {
+        "title": "Edit a child",
+        "data": {
+          "name": "First name",
+          "surname": "Last name",
+          "username": "Username"
+        }
+      },
+      "select_child_to_delete": {
+        "title": "Remove a child",
+        "data": {
+          "child_id": "Child"
+        }
+      },
+      "select_city": {
+        "title": "Pick the town",
+        "data": {
+          "city": "Town of the school"
+        }
+      },
+      "select_school": {
+        "title": "Pick the school",
+        "data": {
+          "school": "School"
+        }
+      },
+      "login": {
+        "title": "Log in",
+        "description": "Your Bakaláři login for {school}.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "load_schools": {
+        "title": "Loading the school list"
+      },
+      "refresh_schools": {
+        "title": "Refreshing the school list"
+      },
+      "homeworks": {
+        "title": "Homework settings",
+        "description": "Applies to all children. 0 loads homework assigned or due today and later.",
+        "data": {
+          "homeworks_days_back": "Days back"
+        }
+      },
+      "events_child": {
+        "title": "Event filter",
+        "data": {
+          "child_id": "Child"
+        }
+      },
+      "events": {
+        "title": "Event filter",
+        "description": "The \"School events\" calendar = the child's own events + class events + these rules. Matching one rule is enough.",
+        "data": {
+          "events_club": "Goes to the after-school club (družina)",
+          "events_club_group": "Club group (e.g. 3, empty = all)",
+          "events_teachers": "Events with these teachers (last names, separated by commas)"
+        }
+      }
+    },
+    "progress": {
+      "loading_schools": "Loading the school list, please wait...",
+      "refreshing_schools": "Refreshing the school list from the server, please wait..."
+    }
+  },
+  "issues": {
+    "multiple_config_entries": {
+      "title": "Bakaláři is set up more than once",
+      "description": "The Bakaláři integration has {count} entries. All children and schools belong in one: the `bakalari.*` services only use the first one. Add the children to one entry with Configure and remove the others."
+    }
+  }
+}

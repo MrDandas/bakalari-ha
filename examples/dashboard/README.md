@@ -5,16 +5,14 @@ You need Home Assistant and your own parent account in Bakaláři. Your login st
 
 ![School dashboard](../../docs/images/dashboard.png)
 
-Menu names below are from the English Home Assistant. The integration's own settings are in Czech, with the meaning in brackets.
-
 ## 1. Integration
 
 1. In the Marketplace (formerly HACS), open **⋮ → Custom repositories** and add `https://github.com/MrDandas/bakalari-ha`, type
    **Integration**. Install **Bakaláři** and restart Home Assistant.
    Already have the original version by `schizza`? Remove it in the Marketplace first, the two can't be installed together.
 2. **Settings → Devices & services → Add integration → Bakaláři**.
-3. On the integration, open **Configure → `Přidat nové dítě`** (Add new child), pick the school and log in.
-4. **Configure → `Filtr akcí`** (Event filter): tick `Chodí do družiny` if your child goes to the after-school club, and fill in
+3. On the integration, open **Configure → Add a child**, pick the school and log in.
+4. **Configure → Event filter**: tick the after-school club if your child goes there, and fill in
    the group number (just the number, e.g. `3`). Teachers are optional. The class is detected automatically.
 
 ## 2. Cards
@@ -35,12 +33,14 @@ Menu names below are from the English Home Assistant. The integration's own sett
 
    | Card | Entity |
    | --- | --- |
-   | Timetable | `sensor.…_rozvrh_anna` (the sensor, not the calendar with the same name) |
+   | Timetable | `sensor.…_timetable_anna` (the sensor, not the calendar with the same name) |
    | Child's events | `calendar.…_school_events_anna` |
-   | Messages | `sensor.…_zpravy_anna` |
-   | Marks | `sensor.…_vsechny_znamky_anna` |
+   | Messages | `sensor.…_messages_anna` |
+   | Marks | `sensor.…_all_marks_anna` |
    | Absence | `sensor.…_absence_anna` |
    | Whole-school events | `calendar.…_school_wide_events_anna` |
+
+   Installed before v1.14.0? Yours still have the Czech ids: `_rozvrh_`, `_zpravy_`, `_vsechny_znamky_`.
 
 ## Good to know
 

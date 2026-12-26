@@ -41,7 +41,7 @@ def _ids(events) -> list[str]:
 
 
 def test_split() -> None:
-    """His class, his own and družina go to his calendar; other no-class ones to school."""
+    """His class, his own and club events go to his calendar; other no-class ones to school."""
     public = [
         _ev("A", classes=["2.C (celá)", "2.D (celá)"]),
         _ev("B", classes=["4.E (celá)"]),
@@ -154,7 +154,7 @@ def test_club_groups(description: str, expected: set[str]) -> None:
 
 
 def test_club_group_filter() -> None:
-    """Družina: his group's events plus those naming no group (whole družina)."""
+    """Club: his group's events plus those naming no group (whole club)."""
     public = [
         _ev("A", kind="AŠD", Description="akce 3. odd. ŠD"),
         _ev("B", kind="AŠD", Description="akce 1., 3. a 5. odd. ŠD"),
@@ -163,11 +163,11 @@ def test_club_group_filter() -> None:
     ]
     mine, school = parse_events([], public, "2.C", EventFilter(club_group="3"))
     assert sorted(_ids(mine)) == ["A-0", "B-0", "D-0"]
-    assert school == []  # other groups' družina is dropped, not school-wide
+    assert school == []  # another club group's event is dropped, not school-wide
 
 
 def test_club_off() -> None:
-    """No družina at all: its events aren't his."""
+    """No club at all: its events aren't his."""
     mine, _ = parse_events([], [_ev("A", kind="AŠD")], "2.C", EventFilter(club=False))
     assert mine == []
 

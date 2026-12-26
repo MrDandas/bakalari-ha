@@ -72,7 +72,7 @@ def child_from_raw(raw: dict[str, Any] | None) -> tuple[str, ChildRecord]:
     if refresh_token:
         child[CONF_REFRESH_TOKEN] = refresh_token
 
-    # validace & normalizace
+    # validate and normalize
     child = cast(ChildRecord, CHILD_STORAGE_SCHEMA(child))
     return child_id, child
 

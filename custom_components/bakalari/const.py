@@ -6,10 +6,10 @@ from typing import Final, NotRequired, Required, TypedDict
 DOMAIN = "bakalari"
 
 PLATFORMS = ["sensor", "calendar", "todo"]
-MANUFACTURER = "Bakaláři pro HomeAssistant"
+MANUFACTURER = "Bakaláři for Home Assistant"
 MODEL = "Bakaláři backend"
 
-LIB_VERSION: Final = "1.13.0"
+LIB_VERSION: Final = "1.14.0"
 API_VERSION: Final = "0.12.1"
 SW_VERSION: Final = f"API: {API_VERSION} Library: {LIB_VERSION}"
 # Repair issue raised while more than one config entry exists.

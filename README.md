@@ -17,7 +17,8 @@ This is a personal fork of [schizza/bakalari-ha](https://github.com/schizza/baka
 - **Timetable:** three weeks ahead.
 - **Dashboard:** the cards in the pictures.
 
-The integration's own settings, entity names and some cards are in Czech. This page gives the English meaning.
+Everything here is in English. What comes from Bakaláři (subjects, messages, events) is shown as the school wrote it, and the
+messages, marks and absence cards come from a separate pack that is in Czech.
 
 | Marks and absence | Lesson details | Phone |
 | --- | --- | --- |
@@ -31,8 +32,10 @@ Names in the pictures are blurred.
    If you have the original version by `schizza`, remove it first, the two can't be installed together.
 2. Install **Bakaláři** and restart Home Assistant.
 3. **Settings → Devices & services → Add integration → Bakaláři**.
-4. Add each child in the integration's settings: **Configure → `Přidat nové dítě`** (Add new child), pick the school and log in.
-5. Optional: **Configure → `Filtr akcí`** (Event filter) for the after-school club and teachers.
+4. Add each child in the integration's settings: **Configure → Add a child**, pick the school and log in.
+5. Optional: **Configure → Event filter** for the after-school club and teachers.
+
+Installed before v1.14.0? Your entity ids stay as they were (`sensor.…_zpravy_…`), only the displayed names turn English.
 
 ## Single Integration Entry
 
@@ -40,29 +43,29 @@ The integration is a single "hub" to which all children and schools belong.
 It can only be added once; Home Assistant will reject another attempt.
 If you have multiple entries from before, a warning will appear in **Settings → Repairs**.
 The `bakalari.*` services only work with the first configured entry; children from other entries do not exist for them.
-Add children from other entries via **Configure → `Přidat nové dítě`** (Add new child) into one entry and remove the remaining entries.
+Add children from other entries via **Configure → Add a child** into one entry and remove the remaining entries.
 
 ## Sensors
 
-- Messages (`Zprávy` [Messages])
+- Messages
   - this sensor holds the messages of this school year
   - messages can be signed directly in the Frontend
 
-- Noticeboard (`Nástěnka` [Noticeboard])
-  - the `Nástěnka` sensor downloads pinned messages on the noticeboard
+- Noticeboard
+  - the `Noticeboard` sensor downloads pinned messages on the noticeboard
   - the data is the same as regular messages, just downloaded from a different endpoint
-  - to display the noticeboard in `Lovelace`, use the messages card with the sensor set to `Nástěnka`
+  - to display the noticeboard in `Lovelace`, use the messages card with the sensor set to `Noticeboard`
 
-- Timetable (`Rozvrh` [Timetable])
+- Timetable
   - this sensor holds the timetable from last week to three weeks ahead
 
-- `Absence` (Absence)
+- Absence
   - the `Absence` sensor downloads the child's absence from the `absence/student` endpoint
   - the state is the overall percentage of missed lessons for the school year, calculated from the subject breakdown
   - if the school does not provide a subject breakdown (`ShowAbsencePercentage` permission), the state is `unknown` and lesson counts remain available in attributes
   - on new or changed absence, the `bakalari_new_absence` event is fired
 
-- Marks (`Známky` [Marks])
+- Marks
   - each subject has its own sensor
   - marks can be signed - either individually for each mark or in bulk in the Lovelace card header\
   an unsigned mark shows a clickable signature icon.
@@ -72,7 +75,7 @@ Add children from other entries via **Configure → `Přidat nové dítě`** (Ad
   - a new mark fires the `bakalari_new_mark` event, for example for a phone notification
   - marks can be signed with the `bakalari.sign_all_marks` service
 
-Example metadata in the `Všechny známky` (All marks) sensor
+Example metadata in the `All marks` sensor
 
 ```yaml
 friendly_names:
@@ -88,9 +91,9 @@ mapping_names:
     abbr: M
 sensor_map:
   "2": >-
-    sensor.bakalari_...._znamky_cj_anna
+    sensor.bakalari_...._marks_cj_anna
   "10": >-
-    sensor.bakalari_...._znamky_m_anna
+    sensor.bakalari_...._marks_m_anna
 summary:
   wavg: "1.22"
   avg: "1.16"
@@ -214,28 +217,28 @@ action:
 
 ## Homework
 
-- Homework is displayed as a to-do list `todo.Úkoly - <child>` (`Úkoly` [Homework]). A standard `todo-list` card is enough; no custom card is needed.
+- Homework is displayed as a to-do list `todo.Homework - <child>`. A standard `todo-list` card is enough; no custom card is needed.
   - Item: `<subject>: <assignment>`, due date, teacher and note in the description.
   - Checking it marks the homework as done in Bakaláři; unchecking marks it as not done. The text, due date, or description cannot be edited.
-- Homework assigned or due in the last 7 days and newer is loaded. You can change the number of days (0 to 365) in the integration settings via **Configure → `Nastavení domácích úkolů` → `Počet dní zpět`** (Homework settings → Days back). The setting applies to all children in this integration entry. A value of 0 loads homework from today onwards. Older homework disappears from the list, both done and undone.
+- Homework assigned or due in the last 7 days and newer is loaded. You can change the number of days (0 to 365) in the integration settings via **Configure → Homework settings → Days back**. The setting applies to all children in this integration entry. A value of 0 loads homework from today onwards. Older homework disappears from the list, both done and undone.
 - When new homework appears, the `bakalari_new_homework` event is fired. The first load after HA startup does not fire the event.
 
 ```yaml
 type: todo-list
-entity: todo.bakalari_ukoly_anna
+entity: todo.bakalari_homework_anna
 ```
 
 Event payload:
 ```yaml
 child_key: <composite child key>
-homework: <homework, see `homeworks` attribute of the `Úkoly` sensor>
+homework: <homework, see `homeworks` attribute of the `Homework` sensor>
 ```
 
 Marking homework as done from an automation:
 ```yaml
 service: todo.update_item
 target:
-  entity_id: todo.bakalari_ukoly_anna
+  entity_id: todo.bakalari_homework_anna
 data:
   item: "<homework id>"
   status: completed
@@ -263,7 +266,7 @@ data:
   - Description: Confirms a message that requires confirmation and verifies that the server actually has it confirmed. Otherwise fails with an error. Repeated confirmation is harmless.
 
 - `bakalari.send_absence` (returns response, `response_variable`)
-  - Parameters: `command` (e.g. `18.12. 7:00-8:40 Logopedie`, `zítra` (tomorrow), `18.12.-19.12.`), or `start` + `end` (+ `reason`);
+  - Parameters: `command` (e.g. `18.12. 7:00-8:40 Logopedie`, `tomorrow`, or the Czech `zítra`, `18.12.-19.12.`), or `start` + `end` (+ `reason`);
     `today` (the day the command was written), `confirm` (default `false` = preview only), `child_key` (optional).
   - No time = whole day (00:00:00–23:59:59), no reason = "Rodinné důvody" (family reasons). Sent to the default teacher for excuse notes.
   - Response: `status` = `draft` | `sent` | `unknown` | `refused`, `message`, `child`, `teacher`, `start`, `end`, `whole_day`,
@@ -362,20 +365,20 @@ The dashboard in the pictures uses our [own cards](examples/dashboard/README.md)
 
 Below is a brief overview of the created entities and their states/attributes.
 
-- New marks – `sensor.Nové známky - <child>` (`Nové známky` [New marks])
+- New marks – `sensor.New marks - <child>`
   - State: number of new marks (counted by the `is_new` flag on each mark)
   - Attributes:
     - `child_key`: child identifier
     - `recent`: last few marks (each item carries at least: `id`, `date`, `subject_id`, `subject_abbr`, `subject_name`, `caption`, `theme`, `mark_text` or `points_text`, `is_points`, optionally `weight/coef/coefficient`, and especially `is_new`)
     - `total_marks_cached`: how many marks are currently in the coordinator cache
 
-- Last mark – `sensor.Poslední známka - <child>` (`Poslední známka` [Last mark])
+- Last mark – `sensor.Last mark - <child>`
   - State: short text "<subject> <mark>", e.g. "M 1"
   - Attributes:
     - `child_key`: child identifier
     - `last`: last mark (same item structure as above)
 
-- Marks by subject – `sensor.Známky <ABBR> - <child>` (dynamically generated per subject)
+- Marks by subject – `sensor.Marks <ABBR> - <child>` (dynamically generated per subject)
   - State: number of marks in the given subject
   - Attributes:
     - `child_key`: child identifier
@@ -386,7 +389,7 @@ Below is a brief overview of the created entities and their states/attributes.
       - `last_text`, `last_date` (last mark and date)
     - `recent`: recent marks for the given subject (items with the same structure as above)
 
-- Helper index – `sensor.Všechny známky - <child>`
+- Helper index – `sensor.All marks - <child>`
   - State: number of subjects for the given child (total)
   - Attributes:
     - `friendly_names`: list of subject names
@@ -394,18 +397,18 @@ Below is a brief overview of the created entities and their states/attributes.
     - `sensor_map`: mapping `subject_key` → `entity_id` of the corresponding sensor entity
     - `summary`: summary statistics from the source (e.g. `wavg`, `avg`, `subjects`, `total_marks`, `total_point_marks`, `total_non_point_marks`)
 
-- Messages – `sensor.Zprávy - <child>`
+- Messages – `sensor.Messages - <child>`
   - State: number of messages in cache
   - Attributes:
     - `child_key`: child identifier
     - `messages`: list of messages (each message is annotated with `is_new`)
     - `total_messages_cached`: number of messages in cache
 
-- Timetable – `sensor.Rozvrh - <child>`
+- Timetable – `sensor.Timetable - <child>`
   - State: number of available timetable weeks in cache
   - Attributes: contains summarized timetable information based on available data from the timetable coordinator
 
-- Timetable – calendar entity `calendar.Rozvrh - <child>`
+- Timetable – calendar entity `calendar.Timetable - <child>`
   - Displays individual lessons from last week to three weeks ahead
   - Event properties: `start`, `end`, `summary` (subject), `description` (teacher, groups, topic, changes), `location` (classroom)
 
@@ -423,14 +426,14 @@ Below is a brief overview of the created entities and their states/attributes.
     - `per_day`: days with non-zero absence `{ date, unsolved, ok, missed, late, soon, school, distance_teaching, absent }`
     - `days_with_absence`: number of items in `per_day`
     - `last_sync_ok`: whether the last download succeeded for all children
-- Homework – `sensor.Úkoly - <child>`
+- Homework – `sensor.Homework - <child>`
   - State: number of current unfinished homework items according to the server (`count-actual`)
   - Attributes:
     - `child_key`: child identifier
     - `homeworks`: list of homework items (`id`, `date_start`, `date_end`, `content`, `notice`, `finished`, `done`, `closed`, `electronic`, `hour`, `school_class`, `group`, `subject`, `teacher`, `attachments`, `is_new`)
     - `total_homeworks_cached`: number of homework items in cache
 
-- Homework – to-do list `todo.Úkoly - <child>`
+- Homework – to-do list `todo.Homework - <child>`
   - State: number of unfinished homework items in the list
   - Items: see the Homework section
 

@@ -33,7 +33,7 @@ CHILD = {
     "surname": "Surname",
     "school": "Old school",
 }
-CHANGE_SCHOOL = "Změnit školu (aktuálně: Old school)"
+CHANGE_SCHOOL = "Change school (now: Old school)"
 
 
 def make_schools() -> Schools:

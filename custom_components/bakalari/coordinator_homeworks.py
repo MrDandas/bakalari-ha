@@ -116,7 +116,7 @@ class BakalariHomeworksCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if client is None or not await client.async_set_homework_finished(
             homework_id, finished
         ):
-            msg = f"Nepodařilo se změnit stav úkolu {homework_id}."
+            msg = f"Could not change the state of homework {homework_id}."
             raise HomeAssistantError(msg)
 
         await self.async_refresh()

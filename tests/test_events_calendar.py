@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.translation import async_get_translations
 import pytest
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -39,7 +40,7 @@ async def _answer(self, endpoint: Any, extend: str | None = None, **_: Any) -> A
 
 @pytest.fixture
 async def entry(hass: HomeAssistant, enable_custom_integrations: None, fake_api: None):
-    """Anna in 2.C with a class event, a družina event and a school-wide one."""
+    """Anna in 2.C with a class event, a club event and a school-wide one."""
     await hass.config.async_set_time_zone("Europe/Prague")
     PAYLOAD.clear()
     PAYLOAD.update(
@@ -112,7 +113,7 @@ async def _titles(hass: HomeAssistant, entity_id: str) -> list[str]:
 
 
 async def test_two_calendars(hass: HomeAssistant, entry: MockConfigEntry) -> None:
-    """His class + družina in one, school-wide in the other, other classes nowhere."""
+    """His class + club in one, school-wide in the other, other classes nowhere."""
     mine, school = _entity(hass, entry, "mine"), _entity(hass, entry, "school")
     assert sorted(await _titles(hass, mine)) == [
         "Beseda v knihovně",
@@ -187,3 +188,33 @@ async def test_failed_fetch_keeps_last_events(
         "Beseda v knihovně",
         "Čokoládová bojovka",
     ]
+
+
+async def test_english_names_keep_old_entity_ids(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    """New installs get English ids; ids made when the names were Czech stay."""
+    reg = er.async_get(hass)
+    uid = f"{entry.entry_id}:https://example.com|c1:messages"
+    eid = reg.async_get_entity_id("sensor", DOMAIN, uid)
+    assert eid
+    assert eid.endswith("_messages_anna")
+
+    old = "sensor.bakalari_anna_zpravy_anna"
+    reg.async_update_entity(eid, new_entity_id=old)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert reg.async_get_entity_id("sensor", DOMAIN, uid) == old
+    state = hass.states.get(old)
+    assert state
+    assert state.attributes["friendly_name"].endswith("Messages - Anna")
+
+
+async def test_settings_have_english_labels(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    """HA finds our texts, also for users with another language."""
+    for language in ("en", "cs"):
+        texts = await async_get_translations(hass, language, "options", {DOMAIN})
+        key = f"component.{DOMAIN}.options.step.add_child.title"
+        assert texts[key] == "Add a child"

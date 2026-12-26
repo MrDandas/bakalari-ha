@@ -65,7 +65,7 @@ class BakalariTimetableCalendar(BakalariEntity, CalendarEntity):
         self._attr_unique_id = (
             f"{coordinator.entry.entry_id}:{child.key}:timetable_calendar"
         )
-        self._attr_name = f"Rozvrh - {child.short_name}"
+        self._attr_name = f"Timetable - {child.short_name}"
 
         # Internal cache of CalendarEvent objects built from coordinator timetable weeks.
         self._events_cache: list[CalendarEvent] = []
@@ -307,7 +307,7 @@ def _format_change(change: Any) -> str | None:
     ch_time = getattr(change, "time", None)
     if not (ch_type or ch_desc or ch_time):
         return None
-    label = f"Změna: {ch_type} | {ch_desc}".strip()
+    label = f"Change: {ch_type} | {ch_desc}".strip()
     if ch_time:
         label += f" ({ch_time})"
     return label
@@ -323,10 +323,10 @@ def _build_description(
     parts: list[str] = []
     teach_label = _label_teacher(teach)
     if teach_label:
-        parts.append(f"Učitel: {teach_label}")
+        parts.append(f"Teacher: {teach_label}")
     groups_label = _label_groups(groups)
     if groups_label:
-        parts.append(f"Skupina: {groups_label}")
+        parts.append(f"Group: {groups_label}")
     if theme:
         parts.append(str(theme))
     change_label = _format_change(change)

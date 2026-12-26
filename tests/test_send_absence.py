@@ -147,7 +147,7 @@ async def test_overlap_refused(method: str) -> None:
     else:
         result = await client.async_send_absence(START, END, "x")
     assert result["status"] == "refused"
-    assert "už" in result["message"]
+    assert "already" in result["message"]
     assert server.posts == []
 
 

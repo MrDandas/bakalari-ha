@@ -13,15 +13,15 @@ version-resolver:
   default: patch
 
 categories:
-  - title: '✨ Nové funkce'
+  - title: '✨ New features'
     labels: ['feature', 'feat', 'enhancement']
-  - title: '🐛 Opravy chyb'
+  - title: '🐛 Bug fixes'
     labels: ['bug', 'fix']
-  - title: '🧹 Refaktoring / Údržba'
+  - title: '🧹 Refactoring / Maintenance'
     labels: ['refactor', 'chore', 'maintenance']
-  - title: '📝 Dokumentace'
+  - title: '📝 Documentation'
     labels: ['docs', 'documentation']
-  - title: '🧪 Testy'
+  - title: '🧪 Tests'
     labels: ['test', 'tests']
   - title: '⚠️ Breaking changes'
     labels: ['breaking-change', 'semver:major']
@@ -65,15 +65,15 @@ exclude-contributors:
   - "renovate[bot]"
 
 header: |
-  ## Co je nového
+  ## What's New
 
 template: |
   $CHANGES
 
 footer: |
   ---
-  ## 📦 Technické
-  - Verze integrace: `v$RESOLVED_VERSION`
-  - Minimální verze Home Assistant: `2026.2.3+`
-  - Předchozí tag: `$PREVIOUS_TAG`
-  - Autoři přispěli: $CONTRIBUTORS
+  ## 📦 Technical
+  - Integration version: `v$RESOLVED_VERSION`
+  - Minimum Home Assistant version: `2026.2.3+`
+  - Previous tag: `$PREVIOUS_TAG`
+  - Contributors: $CONTRIBUTORS

@@ -1,4 +1,4 @@
-"""Sensor platform for Bakalari - zprávy dítěte."""
+"""Sensor platform for Bakaláři."""
 
 from __future__ import annotations
 

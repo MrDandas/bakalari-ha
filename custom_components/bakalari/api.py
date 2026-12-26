@@ -157,9 +157,7 @@ class BakalariClient:
 
         def _failed(err: Exception | None = None) -> T:
             if raise_errors:
-                raise HomeAssistantError(
-                    f"{label}: {err or 'přihlášení vypršelo'}"
-                ) from err
+                raise HomeAssistantError(f"{label}: {err or 'login expired'}") from err
             return default
 
         async def _execute() -> T:
@@ -641,7 +639,7 @@ class BakalariClient:
         if message.get("Confirmed") and message.get("CanConfirm"):
             return
         if not message.get("CanConfirm"):
-            raise HomeAssistantError("Zpráva potvrzení nevyžaduje.")
+            raise HomeAssistantError("The message doesn't need confirming.")
         try:
             # Same endpoint as mark-as-read, only the verb in the path differs.
             await lib.send_auth_request(
@@ -652,7 +650,7 @@ class BakalariClient:
             # It may have worked anyway, the check below decides.
             _LOGGER.warning("Confirming a message failed: %s", err)
         if not (await self._find_message(lib, mid)).get("Confirmed"):
-            raise HomeAssistantError("Server zprávu nepotvrdil.")
+            raise HomeAssistantError("The server did not confirm the message.")
 
     @staticmethod
     async def _find_message(lib, mid: str) -> dict[str, Any]:
@@ -661,7 +659,7 @@ class BakalariClient:
         for message in reply["Messages"]:
             if str(message["Id"]) == mid:
                 return message
-        raise HomeAssistantError("Zpráva neexistuje.")
+        raise HomeAssistantError("No such message.")
 
     @api_call(label="Absence", reauth_reason="Absence", default={})
     async def async_get_absence(self, lib) -> dict[str, Any]:
@@ -764,7 +762,7 @@ class BakalariClient:
             return _refused(teacher)
         code, name = teacher
         if _words(to) != _words(name):
-            return _refused(f"Pro odeslání zadej celé jméno: {name}")
+            return _refused(f"To send, use the full name: {name}")
         before = await self._sent(lib, MESSAGE_TYPE)
         if self._is_repeat(before, teacher, title, text):
             return _refused(REPEATED)
@@ -825,7 +823,7 @@ class BakalariClient:
         return {
             "status": "unknown",
             "teacher": teacher,
-            "message": "Nevím, jestli odešla. Zkontroluj aplikaci, znovu ji neposílej naslepo.",
+            "message": "Not sure if it was sent. Check the Bakaláři app before sending it again.",
         }
 
     @staticmethod
@@ -841,15 +839,15 @@ class BakalariClient:
             for r in rtype.get("Recipients") or []
         ]
         if not everyone:
-            return "Účet nemůže posílat zprávy učitelům."
+            return "This account can't send messages to teachers."
         wanted = _words(to)
         found = [t for t in everyone if wanted and wanted <= _words(t[1])]
         if len(found) == 1:
             return found[0]
         if not found:
-            return f"Učitele „{to}“ jsem nenašel."
+            return f"No teacher matches '{to}'."
         names = ", ".join(name for _, name in found[:5])
-        return f"„{to}“ není jednoznačné: {names}{' …' if len(found) > 5 else ''}."
+        return f"'{to}' matches more than one teacher: {names}{' …' if len(found) > 5 else ''}."
 
     @staticmethod
     async def _absence_teacher(lib) -> tuple[str, str, str] | str:
@@ -866,8 +864,8 @@ class BakalariClient:
             ]
             if len(found) == 1:
                 return found[0]
-            return f"Škola nemá jednoho výchozího učitele pro omluvenky ({len(found)})."
-        return "Účet nemůže posílat omluvenky."
+            return f"The school has no single default teacher for excuse notes ({len(found)})."
+        return "This account can't send excuse notes."
 
     async def _sent_absences(self, lib) -> list[dict[str, Any]]:
         """Absences already sent from this login."""
@@ -880,7 +878,7 @@ class BakalariClient:
         return [m for m in reply["Messages"] if m.get("Type") == kind]
 
 
-REPEATED = "Stejnou zprávu jsi poslal před chvílí."
+REPEATED = "The same message was sent a moment ago."
 
 
 def _body(kind: str, rtype: str, code: str, title: str, text: str) -> dict[str, Any]:
@@ -948,5 +946,5 @@ def _overlap(sent: list[dict[str, Any]], start: datetime, end: datetime) -> str 
         if span and span[0] < end and span[1] > start:
             a, b = (dt_util.as_local(x) for x in span)
             until = f"{b:%H:%M}" if a.date() == b.date() else f"{b:%-d.%-m. %H:%M}"
-            return f"Na {a:%-d.%-m. %H:%M}–{until} už omluvenka je."
+            return f"There already is an excuse note for {a:%-d.%-m. %H:%M}–{until}."
     return None

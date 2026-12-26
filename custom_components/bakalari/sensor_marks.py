@@ -31,7 +31,7 @@ class BakalariNewMarksSensor(BakalariEntity, SensorEntity):
         super().__init__(coordinator, child)
         self.coordinator = coordinator
         self._attr_unique_id = f"{coordinator.entry.entry_id}:{child.key}:new_marks"
-        self._attr_name = f"Nové známky - {child.short_name}"
+        self._attr_name = f"New marks - {child.short_name}"
 
     @property
     def native_value(self) -> int:
@@ -64,7 +64,7 @@ class BakalariLastMarkSensor(BakalariEntity, SensorEntity):
         super().__init__(coordinator, child)
         self.coordinator = coordinator
         self._attr_unique_id = f"{coordinator.entry.entry_id}:{child.key}:last_mark"
-        self._attr_name = f"Poslední známka - {child.short_name}"
+        self._attr_name = f"Last mark - {child.short_name}"
 
     @property
     def native_value(self) -> str | None:
@@ -111,8 +111,8 @@ class BakalariSubjectMarksSensor(BakalariEntity, SensorEntity):
         self._subject_abbr: str = subject_abbr
         display = (label or self._subject_abbr).strip()
         self._attr_unique_id = f"{coordinator.entry.entry_id}:{child.key}:subject:{sanitize(self._subject_key)}"
-        self._attr_name = f"Známky {display} - {child.short_name}"
-        self._friendly_name = f" Známky {display} - {child.short_name}"
+        self._attr_name = f"Marks {display} - {child.short_name}"
+        self._friendly_name = f" Marks {display} - {child.short_name}"
 
     def _matches_subject(self, item: dict[str, Any]) -> bool:
         """Return True if the given mark item belongs to this sensor's subject."""
@@ -165,7 +165,7 @@ class BakalariIndexHelperSensor(BakalariEntity, SensorEntity):
         super().__init__(coordinator, child)
         self.coordinator = coordinator
         self._attr_unique_id = f"{coordinator.entry.entry_id}:{child.key}:all_marks"
-        self._attr_name = f"Všechny známky - {child.short_name}"
+        self._attr_name = f"All marks - {child.short_name}"
 
     @property
     def native_value(self) -> int:
@@ -191,7 +191,7 @@ class BakalariIndexHelperSensor(BakalariEntity, SensorEntity):
 #         """Initialize the sensor."""
 #         super().__init__(coordinator, child)
 #         self._attr_unique_id = f"{coordinator.entry.entry_id}:{child.key}:all_marks"
-#         self._attr_name = f"Všechny známky - {child.short_name}"
+#         self._attr_name = f"All marks - {child.short_name}"
 
 #     @property
 #     def native_value(self) -> int:

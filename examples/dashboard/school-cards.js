@@ -6,7 +6,7 @@
 
 // ---------- Timetable ----------
 //   type: custom:school-timetable-card
-//   entity: sensor.…_rozvrh_anna
+//   entity: sensor.…_timetable_anna
 //   title: Timetable            (optional)
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

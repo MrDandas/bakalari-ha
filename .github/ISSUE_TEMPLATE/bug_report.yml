@@ -1,44 +1,44 @@
 name: Bug report
-description: Nahlásit chybu v integraci
+description: Report a bug in the integration
 labels: ["bug"]
 body:
   - type: textarea
     id: what-happened
     attributes:
-      label: Co se stalo?
-      description: Popiš očekávané vs. skutečné chování.
-      placeholder: "Očekával jsem..., místo toho se stalo..."
+      label: What happened?
+      description: Describe expected vs. actual behavior.
+      placeholder: "I expected..., instead..."
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Verze integrace (manifest.json → version)
-      placeholder: "např. 0.1.0"
+      label: Integration version (manifest.json → version)
+      placeholder: "e.g. 0.1.0"
   - type: input
     id: ha
     attributes:
-      label: Verze Home Assistant
-      placeholder: "např. 2024.8.4"
+      label: Home Assistant version
+      placeholder: "e.g. 2024.8.4"
   - type: textarea
     id: repro
     attributes:
-      label: Jak to zreprodukovat
+      label: How to reproduce
       placeholder: "1) ... 2) ... 3) ..."
   - type: textarea
     id: logs
     attributes:
-      label: Logy (DEBUG pokud možno)
-      description: Vyjměte relevantní část z `home-assistant.log` (s anonymizací).
+      label: Logs (DEBUG if possible)
+      description: Extract the relevant part from `home-assistant.log` (anonymized).
       render: shell
   - type: checkboxes
     id: checklist
     attributes:
-      label: Kontrolní seznam
+      label: Checklist
       options:
-        - label: Vyhledal/a jsem existující issues/PR/Discussions
+        - label: I searched existing issues/PRs/Discussions
           required: true
-        - label: Jsem na poslední verzi integrace
+        - label: I am on the latest integration version
           required: true
-        - label: Jsem na podporované verzi Home Assistantu
+        - label: I am on a supported Home Assistant version
           required: true

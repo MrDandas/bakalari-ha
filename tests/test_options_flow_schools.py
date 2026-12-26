@@ -141,7 +141,7 @@ async def test_refresh_replaces_list_and_confirms(flow: BakalariOptionsFlow):
         )
     assert menu.get("type") == FlowResultType.FORM
     assert menu.get("description_placeholders") == {
-        "notice": "Seznam škol byl obnoven ze serveru (2 škol)."
+        "notice": "School list refreshed from the server (2 schools)."
     }
     assert names(flow._schools) == ["A", "B"]
 

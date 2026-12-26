@@ -82,7 +82,7 @@ async def test_preview_from_command(hass: HomeAssistant, setup: None) -> None:
     assert r["teacher"] == "Učitelka"
     assert r["reason"] == "Logopedie"
     assert r["whole_day"] is False
-    assert r["summary"] == "Anna · pá 18.12.2026 · 7:00–8:40 · Logopedie"
+    assert r["summary"] == "Anna · Fri 18.12.2026 · 7:00–8:40 · Logopedie"
 
 
 async def test_today_pins_relative_words(hass: HomeAssistant, setup: None) -> None:
@@ -98,7 +98,7 @@ async def test_today_pins_relative_words(hass: HomeAssistant, setup: None) -> No
         "2026-12-27T23:59:59+01:00",
     )
     assert reason == "Rodinné důvody"
-    assert r["summary"] == "Anna · ne 27.12.2026 · celý den · Rodinné důvody"
+    assert r["summary"] == "Anna · Sun 27.12.2026 · whole day · Rodinné důvody"
 
 
 async def test_start_end(hass: HomeAssistant, setup: None) -> None:

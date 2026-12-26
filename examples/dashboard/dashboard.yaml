@@ -14,7 +14,7 @@ views:
             grid_options:
               columns: full
           - type: custom:school-timetable-card
-            entity: sensor.CHANGE_ME_rozvrh_anna
+            entity: sensor.CHANGE_ME_timetable_anna
             title: Timetable
             grid_options:
               columns: full
@@ -27,7 +27,7 @@ views:
       - type: grid
         cards:
           - type: custom:school-messages-card
-            entity: sensor.CHANGE_ME_zpravy_anna
+            entity: sensor.CHANGE_ME_messages_anna
             name: Messages
             limit: 8
             show_search: false
@@ -42,7 +42,7 @@ views:
       - type: grid
         cards:
           - type: custom:bakalari-grades-all
-            entity: sensor.CHANGE_ME_vsechny_znamky_anna
+            entity: sensor.CHANGE_ME_all_marks_anna
             name: Marks
             limit_recent: 5
       - type: grid

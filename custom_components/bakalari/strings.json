@@ -1,65 +1,146 @@
 {
-  "title": "Bakaláři - Integrace pro Home Assistant",
+  "title": "Bakaláři",
   "config": {
+    "error": {
+      "loading_failed": "Could not load the schools from the server or the cache.",
+      "invalid_auth": "Wrong username or password.",
+      "cannot_connect": "Can't connect to the server.",
+      "unknown": "Unknown error."
+    },
+    "abort": {
+      "reauth_entry_not_found": "No child with this username.",
+      "reauth_missing_context": "The child to log in again is no longer configured.",
+      "reauth_successful": "Logged in again."
+    },
     "step": {
       "user": {
-        "title": "Bakaláři - Integrace pro Home Assistant"
+        "title": "Bakaláři",
+        "data": {
+          "retry": "Try again"
+        }
+      },
+      "select_city": {
+        "title": "Pick the town",
+        "data": {
+          "city": "Town"
+        }
+      },
+      "select_school": {
+        "title": "Pick the school",
+        "data": {
+          "school": "School"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Log in again",
+        "description": "Enter the password for {displayName} ({username}).",
+        "data": {
+          "password": "Password"
+        }
       }
     },
     "progress": {
-      "loading_schools": "Načítání seznamu škol, prosím čekejte..."
+      "loading_schools": "Loading the school list, please wait..."
     }
   },
   "options": {
     "error": {
-      "cannot_connect": "Nelze se připojit k serveru!"
+      "invalid_login": "Wrong username or password.",
+      "cannot_connect": "Can't connect to the server."
     },
     "step": {
       "init": {
-        "title": "Nastavení integrace Bakaláři",
+        "title": "Bakaláři settings",
         "description": "{notice}",
         "data": {
-          "action": "Vyberte akci"
+          "action": "What to do"
+        }
+      },
+      "add_child": {
+        "title": "Add a child",
+        "data": {
+          "name": "First name",
+          "surname": "Last name"
+        }
+      },
+      "select_child_to_edit": {
+        "title": "Edit a child",
+        "data": {
+          "action": "Child"
+        }
+      },
+      "edit_child": {
+        "title": "Edit a child",
+        "data": {
+          "name": "First name",
+          "surname": "Last name",
+          "username": "Username"
+        }
+      },
+      "select_child_to_delete": {
+        "title": "Remove a child",
+        "data": {
+          "child_id": "Child"
+        }
+      },
+      "select_city": {
+        "title": "Pick the town",
+        "data": {
+          "city": "Town of the school"
+        }
+      },
+      "select_school": {
+        "title": "Pick the school",
+        "data": {
+          "school": "School"
+        }
+      },
+      "login": {
+        "title": "Log in",
+        "description": "Your Bakaláři login for {school}.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
         }
       },
       "load_schools": {
-        "title": "Načítání seznamu škol"
+        "title": "Loading the school list"
       },
       "refresh_schools": {
-        "title": "Obnovení seznamu škol"
+        "title": "Refreshing the school list"
       },
       "homeworks": {
-        "title": "Nastavení domácích úkolů",
-        "description": "Nastavení platí pro všechny děti v této položce integrace. Hodnota 0 načte úkoly zadané nebo splatné dnes a později.",
+        "title": "Homework settings",
+        "description": "Applies to all children. 0 loads homework assigned or due today and later.",
         "data": {
-          "homeworks_days_back": "Počet dní zpět"
+          "homeworks_days_back": "Days back"
         }
       },
       "events_child": {
-        "title": "Filtr akcí",
+        "title": "Event filter",
         "data": {
-          "child_id": "Dítě"
+          "child_id": "Child"
         }
       },
       "events": {
-        "title": "Filtr akcí",
-        "description": "Kalendář „School events“ = vlastní akce + akce třídy + tato pravidla. Stačí, když platí jedno.",
+        "title": "Event filter",
+        "description": "The \"School events\" calendar = the child's own events + class events + these rules. Matching one rule is enough.",
         "data": {
-          "events_club": "Chodí do družiny",
-          "events_club_group": "Oddělení družiny (např. 3, prázdné = všechna)",
-          "events_teachers": "Akce s těmito učiteli (příjmení, oddělit čárkou)"
+          "events_club": "Goes to the after-school club (družina)",
+          "events_club_group": "Club group (e.g. 3, empty = all)",
+          "events_teachers": "Events with these teachers (last names, separated by commas)"
         }
       }
     },
     "progress": {
-      "loading_schools": "Načítání seznamu škol, prosím čekejte...",
-      "refreshing_schools": "Obnovování seznamu škol ze serveru, prosím čekejte..."
+      "loading_schools": "Loading the school list, please wait...",
+      "refreshing_schools": "Refreshing the school list from the server, please wait..."
     }
   },
   "issues": {
     "multiple_config_entries": {
-      "title": "Integrace Bakaláři je nastavena vícekrát",
-      "description": "Integrace Bakaláři má {count} položky. Všechny děti i školy patří do jedné položky: služby `bakalari.*` pracují jen s první nastavenou položkou. Přidejte děti do jedné položky přes Konfigurovat a ostatní položky odeberte."
+      "title": "Bakaláři is set up more than once",
+      "description": "The Bakaláři integration has {count} entries. All children and schools belong in one: the `bakalari.*` services only use the first one. Add the children to one entry with Configure and remove the others."
     }
   }
 }

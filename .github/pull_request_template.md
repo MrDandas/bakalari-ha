@@ -1,1 +1,1 @@
-⚠️ PR směřujte do dev. Do main jen release/* nebo hotfix/*.
+⚠️ Target PRs to dev. Only release/* or hotfix/* to main.

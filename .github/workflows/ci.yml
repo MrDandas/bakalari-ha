@@ -22,13 +22,13 @@ jobs:
           pip install "pycares<5"
           pip install pytest pytest-asyncio "ruff==0.17.2" "basedpyright==1.39.2"
           pip install -e .
-          # HA runtime pro testy (minimální) spolu s testovacím pluginem, který si
-          # pinuje přesnou verzi HA. Instalace v jednom kroku zaručí, že výsledné HA
-          # je opravdu 2026.2.3; nesoulad pinů skončí chybou resolveru.
+          # HA runtime for tests (minimum) together with the test plugin that
+          # pins the exact HA version. Installing in one step ensures the resulting HA
+          # is really 2026.2.3; a pin mismatch fails the resolver.
           pip install homeassistant==2026.2.3 pytest-homeassistant-custom-component==0.13.316
-          # Knihovnu instalovat pod stejnými piny, pod jakými ji instaluje HA
-          # (homeassistant/package_constraints.txt). CI tak odhalí požadavek,
-          # který na minimální podporované verzi HA nejde nainstalovat.
+          # Install the library under the same pins as HA installs it
+          # (homeassistant/package_constraints.txt). CI will catch any requirement
+          # that cannot be installed on the minimum supported HA version.
           export PIP_CONSTRAINT="$(python -c 'import homeassistant, os; print(os.path.join(os.path.dirname(homeassistant.__file__), "package_constraints.txt"))')"
           pip install async-bakalari-api==0.12.1
       - name: Ruff (lint)

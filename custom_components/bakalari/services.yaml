@@ -109,7 +109,7 @@ send_absence:
   fields:
     command:
       name: Command
-      description: 'Text like "18.12. 7:00-8:40 Logopedie", "zítra", "18.12.-19.12.". No time = whole day; no reason = "Rodinné důvody".'
+      description: 'Text like "18.12. 7:00-8:40 Logopedie", "tomorrow", "18.12.-19.12.". No time = whole day; no reason = "Rodinné důvody" (family reasons).'
       example: "18.12. 7:00-8:40 Logopedie"
       selector:
         text:
@@ -125,12 +125,12 @@ send_absence:
         datetime:
     reason:
       name: Reason
-      description: Used with start/end. Default "Rodinné důvody".
+      description: Used with start/end. Default "Rodinné důvody" (family reasons).
       selector:
         text:
     today:
       name: Written on
-      description: Day the command was written, so "zítra" keeps its meaning when confirmed later. Default today.
+      description: Day the command was written, so "tomorrow" keeps its meaning when confirmed later. Default today.
       selector:
         date:
     confirm:
@@ -186,4 +186,4 @@ send_message:
 
 refresh_events:
   name: Refresh school events
-  description: Fetch school events (plán akcí) now instead of waiting for the next check.
+  description: Fetch school events now instead of waiting for the next check.
