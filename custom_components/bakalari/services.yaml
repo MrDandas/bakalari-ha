@@ -145,3 +145,7 @@ send_absence:
       required: false
       selector:
         text:
+
+refresh_events:
+  name: Refresh school events
+  description: Fetch school events (plán akcí) now instead of waiting for the next check.

@@ -26,7 +26,12 @@ class FakeLib:
     async def send_auth_request(
         self, _endpoint: Any, extend: str | None = None, **_: Any
     ) -> dict[str, Any]:
-        """No messages."""
+        """No messages, no events, class 2.C."""
+        url = getattr(_endpoint, "endpoint", "")
+        if url == "/api/3/user":
+            return {"Class": {"Id": "3K", "Abbrev": "2.C"}}
+        if url.startswith("/api/3/events"):
+            return {"Events": []}
         return {"Messages": []}
 
 
