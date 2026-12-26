@@ -25,6 +25,7 @@ def _dt(*args: int) -> datetime:
 
 
 def test_whole_day_default_reason() -> None:
+    """Whole day default reason."""
     r = _p("18.12.")
     assert (r.start, r.end) == (_dt(2026, 12, 18), _dt(2026, 12, 18, 23, 59, 59))
     assert r.whole_day
@@ -32,6 +33,7 @@ def test_whole_day_default_reason() -> None:
 
 
 def test_part_day_with_reason() -> None:
+    """Part day with reason."""
     r = _p("18.12. 7:00-8:40 Logopedie u paní X")
     assert (r.start, r.end) == (_dt(2026, 12, 18, 7, 0), _dt(2026, 12, 18, 8, 40))
     assert not r.whole_day
@@ -40,6 +42,7 @@ def test_part_day_with_reason() -> None:
 
 @pytest.mark.parametrize("times", ["7-8:40", "7:00–8:40", "7.00-8.40", "07:00-08:40"])
 def test_time_forms(times: str) -> None:
+    """Time forms."""
     r = _p(f"18.12. {times}")
     assert (r.start.hour, r.start.minute, r.end.hour, r.end.minute) == (7, 0, 8, 40)
 
@@ -58,14 +61,17 @@ def test_time_forms(times: str) -> None:
     ],
 )
 def test_dates(text: str, expected: date) -> None:
+    """Dates."""
     assert _p(text).start.date() == expected
 
 
 def test_nearest_year_in_january() -> None:
+    """Nearest year in january."""
     assert _p("18.12.", today=date(2027, 1, 4)).start.date() == date(2026, 12, 18)
 
 
 def test_range_of_days() -> None:
+    """Range of days."""
     r = _p("18.12.-19.12. Hory")
     assert (r.start, r.end) == (_dt(2026, 12, 18), _dt(2026, 12, 19, 23, 59, 59))
     assert r.whole_day
@@ -73,6 +79,7 @@ def test_range_of_days() -> None:
 
 
 def test_reason_only_after_date() -> None:
+    """Reason only after date."""
     assert _p("zítra nemoc").reason == "nemoc"
 
 
@@ -93,6 +100,7 @@ def test_reason_only_after_date() -> None:
     ],
 )
 def test_refused(text: str) -> None:
+    """Refused."""
     with pytest.raises(ValueError) as err:
         _p(text)
     assert str(err.value)  # Czech message for the chat
