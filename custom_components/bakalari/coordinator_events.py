@@ -15,9 +15,9 @@ from homeassistant.util import dt as dt_util
 
 from .api import BakalariClient
 from .children import ChildrenIndex
-from .const import DOMAIN
+from .const import CONF_CHILDREN, DOMAIN
 from .coordinator_komens import in_active_hours
-from .events import SchoolEvent, parse_events
+from .events import EventFilter, SchoolEvent, parse_events
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -86,7 +86,9 @@ class BakalariEventsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     by_child[child.key] = previous[child.key]
                 continue
             school_class = raw["class"]
-            mine, school = parse_events(raw["my"], raw["public"], school_class)
+            mine, school = parse_events(
+                raw["my"], raw["public"], school_class, self._filter(child.key)
+            )
             by_child[child.key] = {
                 "class": school_class,
                 "mine": mine,
@@ -96,6 +98,12 @@ class BakalariEventsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if failed:
             raise UpdateFailed(f"Fetching events failed for {failed} child(ren)")
         return {"by_child": by_child}
+
+    def _filter(self, child_key: str) -> EventFilter:
+        """Return the child's event filter from the integration settings."""
+        option_key = self.children_index.option_key_for_child(child_key) or ""
+        child = (self.entry.options.get(CONF_CHILDREN) or {}).get(option_key) or {}
+        return EventFilter.from_options(child)
 
     async def _check_class(
         self, child_key: str, name: str, school_class: str | None

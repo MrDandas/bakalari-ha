@@ -84,6 +84,7 @@ class BakalariOptionsFlow(config_entries.OptionsFlowWithReload):
             "edit": "Upravit dítě",
             "delete": "Smazat dítě",
             "homeworks": "Nastavení domácích úkolů",
+            "events": "Filtr akcí (družina, učitelé)",
             "refresh_schools": "Obnovit seznam škol ze serveru",
         }
 
@@ -94,6 +95,7 @@ class BakalariOptionsFlow(config_entries.OptionsFlowWithReload):
                 "edit": self.async_step_select_child_to_edit,
                 "delete": self.async_step_select_child_to_delete,
                 "homeworks": self.async_step_homeworks,
+                "events": self.async_step_events_child,
                 "refresh_schools": self.async_step_refresh_schools,
             }
             return await steps[user_input["action"]]()
@@ -127,6 +129,60 @@ class BakalariOptionsFlow(config_entries.OptionsFlowWithReload):
                             CONF_HOMEWORKS_DAYS_BACK, HOMEWORKS_DEFAULT_DAYS_BACK
                         ),
                     ): vol.All(int, vol.Range(min=0, max=HOMEWORKS_MAX_DAYS_BACK)),
+                }
+            ),
+        )
+
+    async def async_step_events_child(self, user_input=None):
+        """Pick the child whose event filter to change."""
+        names = {
+            cid: f"{child.get(CONF_NAME, '')} {child.get(CONF_SURNAME, '')}".strip()
+            for cid, child in self.children.items()
+        }
+        if user_input is not None:
+            self._edit_index = user_input["child_id"]
+            return await self.async_step_events()
+        if len(names) == 1:
+            self._edit_index = next(iter(names))
+            return await self.async_step_events()
+        return self.async_show_form(
+            step_id="events_child",
+            data_schema=vol.Schema({vol.Required("child_id"): vol.In(names)}),
+        )
+
+    async def async_step_events(self, user_input=None):
+        """Event filter of one child: družina and its group, extra teachers."""
+        child = self.children[self._edit_index]
+        if user_input is not None:
+            self.children[self._edit_index] = {
+                **child,
+                "events_club": user_input["events_club"],
+                "events_club_group": user_input.get("events_club_group", ""),
+                "events_teachers": user_input.get("events_teachers", ""),
+            }
+            return self.async_create_entry(
+                title="",
+                data={**self.config_entry.options, CONF_CHILDREN: self.children},
+            )
+        return self.async_show_form(
+            step_id="events",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        "events_club", default=child.get("events_club", True)
+                    ): bool,
+                    vol.Optional(
+                        "events_club_group",
+                        description={
+                            "suggested_value": child.get("events_club_group", "")
+                        },
+                    ): str,
+                    vol.Optional(
+                        "events_teachers",
+                        description={
+                            "suggested_value": child.get("events_teachers", "")
+                        },
+                    ): str,
                 }
             ),
         )

@@ -21,6 +21,8 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+WEEKS = (0, 1, 2, 3, -1)  # relative to this week; this week first
+
 # Custom option key for timetable polling. If not set, falls back to a safe default.
 CONF_SCAN_INTERVAL_TIMETABLE = "scan_interval_timetable"
 # Default to 6 hours for timetable polling
@@ -110,7 +112,9 @@ class BakalariTimetableCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             window_dates_by_child: dict[str, list[str]] = {}
 
             today = ha_dt.now().date()
-            dates = [today, today + timedelta(weeks=1), today - timedelta(weeks=1)]
+            # Last week to three weeks ahead: after the two-week Christmas break the
+            # first school week must already be there.
+            dates = [today + timedelta(weeks=w) for w in WEEKS]
 
             for child in self.children_index.children:
                 weeks, permanent = await self._fetch_child_timetable(child.key, dates)

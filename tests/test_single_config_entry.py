@@ -78,7 +78,7 @@ async def test_config_flow_refuses_a_second_entry(
     PAYLOAD.update(
         {"PercentageThreshold": 0.18, "Absences": [], "AbsencesPerSubject": []}
     )
-    first = _entry(hass, "child1", "Matyas")
+    first = _entry(hass, "child1", "Anna")
     assert await hass.config_entries.async_setup(first.entry_id)
     await hass.async_block_till_done()
 
@@ -98,7 +98,7 @@ async def test_repair_issue_tracks_the_number_of_entries(
         {"PercentageThreshold": 0.18, "Absences": [], "AbsencesPerSubject": []}
     )
 
-    first = _entry(hass, "child1", "Matyas")
+    first = _entry(hass, "child1", "Anna")
     assert await hass.config_entries.async_setup(first.entry_id)
     await hass.async_block_till_done()
     assert _issue(hass) is None
@@ -131,7 +131,7 @@ async def test_services_follow_the_surviving_entry(
     PAYLOAD.update(
         {"PercentageThreshold": 0.18, "Absences": [], "AbsencesPerSubject": []}
     )
-    first = _entry(hass, "child1", "Matyas")
+    first = _entry(hass, "child1", "Anna")
     assert await hass.config_entries.async_setup(first.entry_id)
     second = _entry(hass, "child2", "Dominik")
     assert await hass.config_entries.async_setup(second.entry_id)

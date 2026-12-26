@@ -28,7 +28,7 @@ CHILD = {
     "user_id": "child",
     "username": "user",
     "server": "https://example.com",
-    "name": "Matyas",
+    "name": "Anna",
     "surname": "Svoboda",
     "school": "School",
 }
@@ -123,7 +123,7 @@ async def test_absence_sensor_state_and_attributes(
     assert state is not None
     assert state.state == "20.0"  # 8 missed of 40 taught lessons
     assert state.attributes[ATTR_UNIT_OF_MEASUREMENT] == PERCENTAGE
-    assert state.attributes["friendly_name"].endswith("Absence - Matyas")
+    assert state.attributes["friendly_name"].endswith("Absence - Anna")
 
     attrs = state.attributes
     assert attrs["excused"] == 5
