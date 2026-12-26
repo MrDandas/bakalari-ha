@@ -416,6 +416,11 @@ class BakalariEventsCalendar(BakalariEntity, CalendarEntity):
         label = "School events" if which == "mine" else "School-wide events"
         self._attr_name = f"{label} - {child.short_name}"
 
+    @property
+    def available(self) -> bool:
+        """Keep showing the last good events when a check fails."""
+        return self.coordinator.data is not None
+
     def _calendar_events(self) -> list[CalendarEvent]:
         coord: BakalariEventsCoordinator = self.coordinator  # type: ignore[assignment]
         return [

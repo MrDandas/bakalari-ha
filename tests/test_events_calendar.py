@@ -173,3 +173,10 @@ async def test_failed_fetch_keeps_last_events(
         await coord.async_refresh()
     assert not coord.last_update_success
     assert coord.events("https://example.com|c1", "mine")
+    # Still available, so the 18:00 reminder gets the events
+    mine = _entity(hass, entry, "mine")
+    assert hass.states.get(mine).state != "unavailable"
+    assert sorted(await _titles(hass, mine)) == [
+        "Beseda v knihovně",
+        "Čokoládová bojovka",
+    ]

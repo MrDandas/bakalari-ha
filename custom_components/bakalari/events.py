@@ -62,13 +62,18 @@ def _slots(event: dict[str, Any]) -> list[SchoolEvent]:
             end = datetime.fromisoformat(slot["EndTime"])
         except (KeyError, TypeError, ValueError):
             continue
+        if start.tzinfo is None or end.tzinfo is None or end < start:
+            continue  # HA refuses such an event and would drop the whole calendar
         all_day = bool(slot.get("WholeDay"))
         result.append(
             SchoolEvent(
                 uid=f"{event['Id']}-{i}",
                 title=event.get("Title") or "Akce",
                 start=start.date() if all_day else start,
-                end=end.date() + timedelta(days=1) if all_day else end,
+                # API ends whole days at 23:59; also right if it ever sends 00:00 next day
+                end=(end - timedelta(minutes=1)).date() + timedelta(days=1)
+                if all_day
+                else end,
                 all_day=all_day,
                 description=_description(event),
             )

@@ -112,3 +112,18 @@ def test_bad_times_skipped() -> None:
     e["Times"].append({"WholeDay": False, "StartTime": None, "EndTime": None})
     mine, _ = parse_events([], [e], "2.C")
     assert _ids(mine) == ["A-0"]
+
+
+def test_bad_or_odd_slots() -> None:
+    """No time zone or end before start is skipped; whole day ending 00:00 next day is one day."""
+    e = _ev(
+        "A",
+        classes=["2.C (celá)"],
+        times=[
+            (False, "2026-10-15T08:00:00", "2026-10-15T09:00:00"),
+            (False, "2026-10-15T09:00:00+02:00", "2026-10-15T08:00:00+02:00"),
+            (True, "2026-10-16T00:00:00+02:00", "2026-10-17T00:00:00+02:00"),
+        ],
+    )
+    (ev,), _ = parse_events([], [e], "2.C")
+    assert (ev.uid, ev.start, ev.end) == ("A-2", date(2026, 10, 16), date(2026, 10, 17))
