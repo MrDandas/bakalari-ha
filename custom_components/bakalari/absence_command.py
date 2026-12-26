@@ -96,3 +96,22 @@ def parse_absence_command(text: str, today: date, tz: tzinfo) -> AbsenceRequest:
         reason=" ".join(rest) or DEFAULT_REASON,
         whole_day=times is None,
     )
+
+
+_WEEKDAYS = ("po", "út", "st", "čt", "pá", "so", "ne")
+
+
+def describe(request: AbsenceRequest, child: str) -> str:
+    """One line for the chat: `Matyáš · pá 18.12.2026 · 7:00–8:40 · Logopedie`."""
+
+    def day(d: datetime) -> str:
+        return f"{_WEEKDAYS[d.weekday()]} {d.day}.{d.month}."
+
+    start, end = request.start, request.end
+    if request.whole_day and start.date() == end.date():
+        when = f"{day(start)}{start.year} · celý den"
+    elif request.whole_day:
+        when = f"{day(start)}–{day(end)}{end.year} · celé dny"
+    else:
+        when = f"{day(start)}{start.year} · {start:%-H:%M}–{end:%-H:%M}"
+    return f"{child} · {when} · {request.reason}"

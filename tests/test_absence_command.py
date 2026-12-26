@@ -9,6 +9,7 @@ import pytest
 
 from custom_components.bakalari.absence_command import (
     DEFAULT_REASON,
+    describe,
     parse_absence_command,
 )
 
@@ -104,3 +105,10 @@ def test_refused(text: str) -> None:
     with pytest.raises(ValueError) as err:
         _p(text)
     assert str(err.value)  # Czech message for the chat
+
+
+def test_describe_range() -> None:
+    """Several whole days read as a range."""
+    assert describe(_p("18.12.-19.12. Hory"), "Matyáš") == (
+        "Matyáš · pá 18.12.–so 19.12.2026 · celé dny · Hory"
+    )

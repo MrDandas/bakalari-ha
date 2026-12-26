@@ -103,6 +103,8 @@ def _client(server: Server) -> BakalariClient:
 @pytest.fixture(autouse=True)
 def _no_wait(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(api, "READBACK_DELAY", 0)
+    # The module-wide lock binds to the first event loop that waits on it.
+    monkeypatch.setattr(api, "_fetch_lock", asyncio.Lock())
 
 
 async def test_draft_sends_nothing() -> None:

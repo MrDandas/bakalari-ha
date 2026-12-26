@@ -11,14 +11,28 @@ from typing import Any
 from async_bakalari_api import configure_logging
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import CoreState, HomeAssistant, ServiceCall, callback
+from homeassistant.core import (
+    CoreState,
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+    callback,
+)
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.start import async_at_started
+from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
+from .absence_command import (
+    DEFAULT_REASON,
+    AbsenceRequest,
+    describe,
+    parse_absence_command,
+)
 from .api import BakalariClient
 from .children import ChildrenIndex
 from .const import (
@@ -49,10 +63,23 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 MESSAGE_SCHEMA = vol.Schema(
     {vol.Required("message_id"): cv.string, vol.Optional("child_key"): cv.string}
 )
+SEND_ABSENCE_SCHEMA = vol.Schema(
+    {
+        vol.Optional("child_key"): cv.string,
+        vol.Exclusive("command", "when"): cv.string,
+        vol.Exclusive("start", "when"): cv.datetime,
+        vol.Optional("end"): cv.datetime,
+        vol.Optional("reason"): cv.string,
+        vol.Optional("today"): cv.date,
+        vol.Optional("confirm", default=False): cv.boolean,
+    }
+)
 SERVICE_SCHEMAS = {
     "mark_message_as_seen": MESSAGE_SCHEMA,
     "confirm_message": MESSAGE_SCHEMA,
+    "send_absence": SEND_ABSENCE_SCHEMA,
 }
+RESPONSE_ONLY = {"send_absence"}
 
 
 class CustomFormatter(logging.Formatter):
@@ -190,6 +217,56 @@ async def _srv_confirm_message(hass: HomeAssistant, call: ServiceCall) -> None:
     await data["messages"].async_refresh()
 
 
+def _absence_request(call: ServiceCall) -> AbsenceRequest:
+    """Build the absence from `command` text, or from `start`/`end`/`reason`."""
+    tz = dt_util.get_default_time_zone()
+    if command := call.data.get("command"):
+        today = call.data.get("today") or dt_util.now().date()
+        return parse_absence_command(command, today, tz)
+    start, end = call.data.get("start"), call.data.get("end")
+    if start is None or end is None:
+        raise ValueError("Chybí, kdy: zadej command, nebo start a end.")
+    start = start if start.tzinfo else start.replace(tzinfo=tz)
+    end = end if end.tzinfo else end.replace(tzinfo=tz)
+    if end <= start:
+        raise ValueError("Konec je před začátkem.")
+    local_start, local_end = dt_util.as_local(start), dt_util.as_local(end)
+    return AbsenceRequest(
+        start=local_start,
+        end=local_end,
+        reason=call.data.get("reason") or DEFAULT_REASON,
+        whole_day=(local_start.hour, local_start.minute) == (0, 0)
+        and (local_end.hour, local_end.minute) == (23, 59),
+    )
+
+
+async def _srv_send_absence(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    """Preview (default) or send an absence. Refusals are answers, not errors."""
+    data = _runtime_data(hass)
+    child_key = _child_key(data, call)
+    child = data["children"].child_by_key(child_key).short_name
+    try:
+        request = _absence_request(call)
+    except ValueError as err:
+        return {"status": "refused", "message": str(err), "child": child}
+    client: BakalariClient = data["clients"][child_key]
+    if call.data["confirm"]:
+        result = await client.async_send_absence(
+            request.start, request.end, request.reason
+        )
+    else:
+        result = await client.async_absence_draft(request.start, request.end)
+    return {
+        **result,
+        "child": child,
+        "start": request.start.isoformat(),
+        "end": request.end.isoformat(),
+        "whole_day": request.whole_day,
+        "reason": request.reason,
+        "summary": describe(request, child),
+    }
+
+
 async def _srv_refresh(
     hass: HomeAssistant, coordinator: str, _call: ServiceCall
 ) -> None:
@@ -210,7 +287,7 @@ async def _srv_sign_marks(hass: HomeAssistant, call: ServiceCall) -> None:
 
 def _service_handlers(
     hass: HomeAssistant,
-) -> dict[str, Callable[[ServiceCall], Coroutine[Any, Any, None]]]:
+) -> dict[str, Callable[[ServiceCall], Coroutine[Any, Any, ServiceResponse | None]]]:
     """Map service names to handlers bound to this Home Assistant instance."""
     return {
         "mark_as_seen": partial(_srv_mark_seen, hass),
@@ -222,6 +299,7 @@ def _service_handlers(
         "refresh_absence": partial(_srv_refresh, hass, "absence"),
         "refresh_homeworks": partial(_srv_refresh, hass, "homeworks"),
         "sign_all_marks": partial(_srv_sign_marks, hass),
+        "send_absence": partial(_srv_send_absence, hass),
     }
 
 
@@ -230,7 +308,13 @@ def _register_services(hass: HomeAssistant) -> None:
     for name, handler in _service_handlers(hass).items():
         if not hass.services.has_service(DOMAIN, name):
             hass.services.async_register(
-                DOMAIN, name, handler, schema=SERVICE_SCHEMAS.get(name)
+                DOMAIN,
+                name,
+                handler,
+                schema=SERVICE_SCHEMAS.get(name),
+                supports_response=SupportsResponse.ONLY
+                if name in RESPONSE_ONLY
+                else SupportsResponse.NONE,
             )
 
 

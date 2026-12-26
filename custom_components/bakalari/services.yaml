@@ -98,3 +98,50 @@ sign_all_marks:
       example: '["12", "15"]'
       selector:
         object:
+
+send_absence:
+  name: Send absence
+  description: >-
+    Excuse an absence (omluvenka) to the school's default teacher, under the parent's login.
+    Without confirm it only returns a preview. With confirm it sends once, refuses an overlap with an
+    absence already sent, and says "sent" only when the server shows it. Returns status
+    draft / sent / unknown / refused with a message.
+  fields:
+    command:
+      name: Command
+      description: 'Text like "18.12. 7:00-8:40 Logopedie", "zítra", "18.12.-19.12.". No time = whole day; no reason = "Rodinné důvody".'
+      example: "18.12. 7:00-8:40 Logopedie"
+      selector:
+        text:
+    start:
+      name: Start
+      description: Instead of command. Local time if no time zone.
+      selector:
+        datetime:
+    end:
+      name: End
+      description: Used with start.
+      selector:
+        datetime:
+    reason:
+      name: Reason
+      description: Used with start/end. Default "Rodinné důvody".
+      selector:
+        text:
+    today:
+      name: Written on
+      description: Day the command was written, so "zítra" keeps its meaning when confirmed later. Default today.
+      selector:
+        date:
+    confirm:
+      name: Send
+      description: Really send. Off = preview only.
+      default: false
+      selector:
+        boolean:
+    child_key:
+      name: Child key
+      description: Composite key "<server>|<user_id>". If omitted, the first child is used.
+      required: false
+      selector:
+        text:
