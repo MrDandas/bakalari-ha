@@ -34,14 +34,14 @@ from .utils import child_from_raw, ensure_children_dict
 _LOGGER = logging.getLogger(__name__)
 
 # Texts shown through description_placeholders; the frontend does not
-# translate placeholder values, so they are Czech like the menu labels.
-NOTICE_SCHOOLS_REFRESHED = "Seznam škol byl obnoven ze serveru ({count} škol)."
+# translate placeholder values, so they are English like the menu labels.
+NOTICE_SCHOOLS_REFRESHED = "School list refreshed from the server ({count} schools)."
 NOTICE_SCHOOLS_REFRESH_FAILED = (
-    "Seznam škol se nepodařilo obnovit, používá se uložený seznam."
+    "Could not refresh the school list, using the saved one."
 )
 NOTICE_SCHOOLS_UNAVAILABLE = (
-    "Seznam škol není k dispozici: server neodpovídá a není uložená žádná kopie. "
-    "Přidání dítěte nebo změna školy zatím nejsou možné."
+    "No school list: the server is not responding and there is no saved copy. "
+    "Adding a child or changing the school isn't possible for now."
 )
 
 # A task that finishes within this many seconds shows no progress indicator at
@@ -80,12 +80,12 @@ class BakalariOptionsFlow(config_entries.OptionsFlowWithReload):
             return await self.async_step_load_schools()
 
         actions = {
-            "add": "Přidat nové dítě",
-            "edit": "Upravit dítě",
-            "delete": "Smazat dítě",
-            "homeworks": "Nastavení domácích úkolů",
-            "events": "Filtr akcí (družina, učitelé)",
-            "refresh_schools": "Obnovit seznam škol ze serveru",
+            "add": "Add a child",
+            "edit": "Edit a child",
+            "delete": "Remove a child",
+            "homeworks": "Homework settings",
+            "events": "Event filter (after-school club, teachers)",
+            "refresh_schools": "Refresh the school list from the server",
         }
 
         data_schema = vol.Schema({vol.Required("action"): vol.In(actions)})
@@ -151,10 +151,10 @@ class BakalariOptionsFlow(config_entries.OptionsFlowWithReload):
         )
 
     async def async_step_events(self, user_input=None):
-        """Event filter of one child: družina and its group, extra teachers."""
-        child = self.children[self._edit_index]
+        """Event filter of one child: after-school club and its group, extra teachers."""
+        child = self.children[self._edit_index]  # pyright: ignore[reportArgumentType]
         if user_input is not None:
-            self.children[self._edit_index] = {
+            self.children[self._edit_index] = {  # pyright: ignore[reportArgumentType]
                 **child,
                 "events_club": user_input["events_club"],
                 "events_club_group": user_input.get("events_club_group", ""),
@@ -462,7 +462,7 @@ class BakalariOptionsFlow(config_entries.OptionsFlowWithReload):
             return self.async_step_init()
 
         school: str = child.get(CONF_SCHOOL)
-        school_label: str = f"Změnit školu (aktuálně: {school})"
+        school_label: str = f"Change school (now: {school})"
 
         data_schema = vol.Schema(
             {

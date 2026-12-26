@@ -28,7 +28,7 @@ class BakalariTimetableSensor(BakalariEntity, SensorEntity):
         """Initialize the sensor for a specific child."""
         super().__init__(coordinator, child)
         self._attr_unique_id = f"{coordinator.entry.entry_id}:{child.key}:timetable"
-        self._attr_name = f"Rozvrh - {child.short_name}"
+        self._attr_name = f"Timetable - {child.short_name}"
 
     async def async_added_to_hass(self) -> None:
         """Initialize the sensor for a specific child."""

@@ -1,22 +1,22 @@
 name: Feature request
-description: Navrhni novou funkci nebo vylepšení
+description: Suggest a new feature or enhancement
 labels: ["feature"]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: Jaký problém to řeší?
-      placeholder: "Co ti dnes chybí?"
+      label: What problem does this solve?
+      placeholder: "What is missing today?"
   - type: textarea
     id: proposal
     attributes:
-      label: Navrhované řešení
-      placeholder: "Popiš ideální chování v HA."
+      label: Proposed solution
+      placeholder: "Describe the ideal behavior in HA."
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternativy, které jsi zvažoval/a
+      label: Alternatives you considered
   - type: textarea
     id: extra
     attributes:
-      label: Další kontext, mockupy, YAML
+      label: Additional context, mockups, YAML

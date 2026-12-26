@@ -308,7 +308,7 @@ async def test_setup_checks_again_once_started_and_cleans_up(
     ) as fetch:
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
-        state = next(s for s in hass.states.async_all() if "zpravy" in s.entity_id)
+        state = next(s for s in hass.states.async_all() if "messages" in s.entity_id)
         assert state.state == STATE_UNAVAILABLE
 
         fetch.return_value = [parse_message(raw_message("1"))]

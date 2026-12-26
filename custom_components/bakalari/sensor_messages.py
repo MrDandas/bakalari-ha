@@ -28,7 +28,7 @@ class BakalariMessagesSensor(BakalariEntity, SensorEntity):
         """Initialize the sensor for a specific child."""
         super().__init__(coordinator, child)
         self._attr_unique_id = f"{coordinator.entry.entry_id}:{child.key}:messages"
-        self._attr_name = f"Zprávy - {child.short_name}"
+        self._attr_name = f"Messages - {child.short_name}"
 
     async def async_added_to_hass(self) -> None:
         """Handle entity added to Home Assistant."""

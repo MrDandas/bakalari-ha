@@ -1,4 +1,4 @@
-"""Základní config_flow.py pro Home Assistant integraci Bakalari."""
+"""Config flow for the Bakaláři integration."""
 
 from __future__ import annotations
 

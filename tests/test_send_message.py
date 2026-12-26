@@ -16,8 +16,8 @@ import voluptuous as vol
 from custom_components.bakalari.api import BakalariClient
 from custom_components.bakalari.const import DOMAIN
 
-from .test_send_absence import _client, _no_wait  # noqa: F401
-from .test_send_absence_action import setup  # noqa: F401
+from .test_send_absence import _client, _no_wait  # noqa: F401  # pyright: ignore[reportUnusedImport]
+from .test_send_absence_action import setup  # noqa: F401  # pyright: ignore[reportUnusedImport]
 
 NAMES = ["Nováková Eva Mgr.", "Nováková_ŠD Eva", "Malá Jana", "Malá Petra", "Dub Jan"]
 

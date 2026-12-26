@@ -31,7 +31,7 @@ jobs:
         with:
           commit-message: "docs(changelog): update for ${{ github.event.release.tag_name }}"
           title: "docs(changelog): update for ${{ github.event.release.tag_name }}"
-          body: "Automatická aktualizace changelogu po releasu."
+          body: "Automatic changelog update after release."
           branch: chore/changelog-${{ github.event.release.tag_name }}
           base: ${{ github.event.release.target_commitish }}
           labels: docs, chore

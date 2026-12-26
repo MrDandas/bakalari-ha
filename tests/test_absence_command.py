@@ -61,6 +61,9 @@ def test_time_forms(times: str) -> None:
         ("zítra", date(2026, 12, 27)),
         ("Zitra", date(2026, 12, 27)),
         ("včera", date(2026, 12, 25)),
+        ("today", date(2026, 12, 26)),
+        ("Tomorrow", date(2026, 12, 27)),
+        ("yesterday", date(2026, 12, 25)),
         ("vcera", date(2026, 12, 25)),
     ],
 )
@@ -131,5 +134,5 @@ def test_refused(text: str) -> None:
 def test_describe_range() -> None:
     """Several whole days read as a range."""
     assert describe(_p("18.12.-19.12. Hory"), "Anna") == (
-        "Anna · pá 18.12.–so 19.12.2026 · celé dny · Hory"
+        "Anna · Fri 18.12.–Sat 19.12.2026 · whole days · Hory"
     )

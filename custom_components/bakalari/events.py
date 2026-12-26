@@ -1,4 +1,4 @@
-"""School events (plán akcí): which are his, which are school-wide."""
+"""School events: which are his, which are school-wide."""
 
 from __future__ import annotations
 
@@ -9,15 +9,15 @@ from typing import Any
 
 from .messages import html_to_text
 
-AFTER_SCHOOL_CLUB = "AŠD"  # akce školní družiny
+AFTER_SCHOOL_CLUB = "AŠD"  # after-school club event, the type's code in Bakaláři
 
 
 @dataclass(frozen=True)
 class EventFilter:
     """Per-child rules on top of "his own + his class". Any rule matching = his event."""
 
-    club: bool = True  # goes to družina
-    club_group: str = ""  # his družina group ("oddělení"), e.g. "3"; empty = all groups
+    club: bool = True  # goes to the after-school club
+    club_group: str = ""  # his club group ("oddělení" in the event texts), e.g. "3"; empty = all groups
     teachers: tuple[str, ...] = ()  # any event with one of these teachers
 
     @classmethod
@@ -99,7 +99,7 @@ def _slots(event: dict[str, Any]) -> list[SchoolEvent]:
         result.append(
             SchoolEvent(
                 uid=f"{event['Id']}-{i}",
-                title=event.get("Title") or "Akce",
+                title=event.get("Title") or "Event",
                 start=start.date() if all_day else start,
                 # API ends whole days at 23:59; also right if it ever sends 00:00 next day
                 end=(end - timedelta(minutes=1)).date() + timedelta(days=1)
@@ -113,7 +113,7 @@ def _slots(event: dict[str, Any]) -> list[SchoolEvent]:
 
 
 def club_groups(event: dict[str, Any]) -> set[str]:
-    """Družina groups an event names: "akce 1., 3. a 5. odd. ŠD" -> {"1", "3", "5"}."""
+    """Club groups an event names: "akce 1., 3. a 5. odd. ŠD" -> {"1", "3", "5"}."""
     text = html_to_text(event.get("Description"))
     match = re.search(r"((?:\d+\.\s*(?:,|a)?\s*)+)odd", text)
     return set(re.findall(r"\d+", match.group(1))) if match else set()
@@ -123,7 +123,7 @@ def _is_his_club(event: dict[str, Any], flt: EventFilter) -> bool:
     if not flt.club:
         return False
     groups = club_groups(event)
-    # No group named = the whole družina
+    # No group named = the whole club
     return not flt.club_group or not groups or flt.club_group in groups
 
 
@@ -135,9 +135,9 @@ def parse_events(
 ) -> tuple[list[SchoolEvent], list[SchoolEvent]]:
     """Split events into (his, school-wide).
 
-    His: everything from `events/my`, public events for his class, his družina
+    His: everything from `events/my`, public events for his class, his club
     events, events with one of his teachers. School-wide: the other public events
-    without a class (other groups' družina excluded). Events only for other
+    without a class (other club groups excluded). Events only for other
     classes are dropped.
     """
     flt = flt or EventFilter()

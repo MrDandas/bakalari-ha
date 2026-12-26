@@ -1,82 +1,82 @@
 labels:
-  # 📦 Typ změny
+  # 📦 Change type
   - name: feat
     color: "1abc9c"
-    description: "Nová funkce / rozšíření integrace"
+    description: "New feature / integration enhancement"
   - name: fix
     color: "e74c3c"
-    description: "Oprava chyby"
+    description: "Bug fix"
   - name: docs
     color: "3498db"
-    description: "Dokumentace, README, příklady"
+    description: "Documentation, README, examples"
   - name: refactor
     color: "9b59b6"
-    description: "Úprava kódu bez změny funkcionality"
+    description: "Code refactoring without functional changes"
   - name: perf
     color: "16a085"
-    description: "Optimalizace výkonu"
+    description: "Performance optimization"
   - name: test
     color: "f39c12"
-    description: "Testy, mocking, coverage"
+    description: "Tests, mocking, coverage"
   - name: chore
     color: "95a5a6"
-    description: "Údržba (CI/CD, závislosti, pre-commit)"
+    description: "Maintenance (CI/CD, dependencies, pre-commit)"
 
-  # 🧪 Stav PR/issue
+  # 🧪 PR/issue status
   - name: wip
     color: "f1c40f"
-    description: "Work in progress – není připravené na merge"
+    description: "Work in progress – not ready to merge"
   - name: blocked
     color: "34495e"
-    description: "Blokováno (čeká na review, upstream, závislost)"
+    description: "Blocked (waiting on review, upstream, dependency)"
   - name: ready
     color: "2ecc71"
-    description: "Připraveno k review/merge"
+    description: "Ready for review/merge"
   - name: needs-info
     color: "e67e22"
-    description: "Chybí informace od autora / uživatele"
+    description: "Missing information from author / user"
 
-  # 🛠 Priority
+  # 🛠 Priorities
   - name: priority: high
     color: "c0392b"
-    description: "Kritická chyba / release blocker"
+    description: "Critical bug / release blocker"
   - name: priority: medium
     color: "d35400"
-    description: "Důležité, ale nespěchá"
+    description: "Important, not urgent"
   - name: priority: low
     color: "7f8c8d"
-    description: "Nice-to-have / pozdější řešení"
+    description: "Nice-to-have / later"
 
-  # 📂 Domény (Bakaláři-HA specifické)
+  # 📂 Domains (Bakaláři-HA specific)
   - name: api
     color: "8e44ad"
-    description: "Týká se Bakaláři API (autentizace, endpointy)"
+    description: "Related to Bakaláři API (auth, endpoints)"
   - name: config-flow
     color: "2980b9"
-    description: "Nastavení integrace v HA (options, UI)"
+    description: "HA integration settings (options, UI)"
   - name: sensor
     color: "27ae60"
-    description: "Entita / senzor"
+    description: "Entity / sensor"
   - name: translations
     color: "f39c12"
-    description: "Překlady, lokalizace"
+    description: "Translations, localization"
   - name: breaking-change
     color: "000000"
-    description: "Breaking změna (vyžaduje úpravy v HA configu)"
+    description: "Breaking change (requires HA config changes)"
 
   # 🤝 Meta
   - name: discussion
     color: "3498db"
-    description: "Diskuze / nápad, ne hned issue"
+    description: "Discussion / idea, not an issue yet"
   - name: help wanted
     color: "1abc9c"
-    description: "Hledá se příspěvek od komunity"
+    description: "Community contribution wanted"
   - name: good first issue
     color: "2ecc71"
-    description: "Jednoduchá issue pro začátečníky"
+    description: "Easy issue for beginners"
   - name: duplicate
     color: "95a5a6"
-    description: "Duplicitní issue"
+    description: "Duplicate issue"
   - name: invalid
     color: "7f8c8d"
-    description: "Není validní (chybný report, ne bug)"
+    description: "Invalid (bad report, not a bug)"

@@ -1,15 +1,15 @@
 blueprint:
-  name: Bakaláři – oznámení nových známek
-  description: Odeslat notifikaci při změně počtu nových známek (dnes).
+  name: Bakaláři – new marks notification
+  description: Send a notification when the number of new marks (today) changes.
   domain: automation
   input:
     sensor_entity:
-      name: Senzor nových známek
+      name: New marks sensor
       selector:
         entity:
           domain: sensor
     notify_service:
-      name: Notifikační služba
+      name: Notification service
       default: notify.notify
       selector:
         text:
@@ -25,10 +25,10 @@ action:
         sequence:
           - service: "{{ !input notify_service }}"
             data:
-              title: "Bakaláři – nové známky ({{count}})"
+              title: "Bakaláři – new marks ({{count}})"
               message: >-
                 {% for m in latest[:5] -%}
-                • {{ m.subject_id }}: {{ m.caption or 'bez popisu' }} ({{ m.date }}) – {{ m.marktext }}
+                • {{ m.subject_id }}: {{ m.caption or 'no description' }} ({{ m.date }}) – {{ m.marktext }}
                 {% endfor -%}
 mode: restart
 

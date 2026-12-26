@@ -1,443 +1,443 @@
 ## v1.9.0 - 2026-12-03
 
-### Co je nového
+### What's New
 
-### ✨ Nové funkce
+### ✨ New Features
 
-- Domácí úkoly jako seznam úkolů `todo.Úkoly - <dítě>` pro každé dítě. Stačí standardní karta `todo-list`, vlastní karta není potřeba, ale pro komfort bude dodělána.
-- Položka má tvar `<předmět>: <zadání>`, termín odevzdání a v popisu učitele a poznámku. Zaškrtnutím se úkol označí v Bakalářích jako hotový, odškrtnutím jako nehotový; text ani termín měnit nelze. (#124, řeší #107) @sairon
-- Senzor `Úkoly - <dítě>`. Stav je počet úkolů k udělání podle serveru Bakalářů, v atributu `homeworks` je celý seznam (zadání, termíny, předmět, učitel, přílohy, příznaky `finished`, `done`, `closed`, `is_new`). Pozor: stav senzoru může být nižší než počet nezaškrtnutých položek v seznamu, server nepočítá úkoly, které už učitel označil jako hotové. (#124) @sairon
-- Nastavení **Konfigurovat → Nastavení domácích úkolů → Počet dní zpět** (0 až 365, výchozí 7) určuje, jak staré úkoly se načítají. Událost `bakalari_new_homework` pro nově zadané úkoly (první načtení po startu HA událost neodpálí), služba `bakalari.refresh_homeworks` a volitelný interval `scan_interval_homeworks` (výchozí 1 hodina). (#124) @sairon
+- Homework as a to-do list `todo.Úkoly - <child>` for each child. The standard `todo-list` card is enough; a custom card is not required, though one will be added for convenience.
+- Each item has the format `<subject>: <assignment>`, a due date, and the teacher and note in the description. Checking an item marks the homework as done in Bakaláři, and unchecking marks it as not done; the text and due date cannot be changed. (#124, fixes #107) @sairon
+- `Úkoly - <child>` sensor. The state is the number of homework items to do according to the Bakaláři server, and the `homeworks` attribute contains the full list (assignment, due dates, subject, teacher, attachments, `finished`, `done`, `closed`, `is_new` flags). Note: the sensor state may be lower than the number of unchecked items in the list, as the server does not count homework that the teacher has already marked as done. (#124) @sairon
+- **Configure → Homework settings → Days back** setting (0 to 365, default 7) controls how old homework items are fetched. `bakalari_new_homework` event for newly assigned homework (the first fetch after HA startup does not fire the event), `bakalari.refresh_homeworks` service, and optional `scan_interval_homeworks` interval (default 1 hour). (#124) @sairon
 
-### 🐛 Opravy chyb
+### 🐛 Bug Fixes
 
-- Dialog nastavení integrace se od verze 1.7.0 buď zasekl na „Načítání seznamu škol", nebo se hned zavřel s hláškou „Nastavení uloženo", takže nešlo přidat dítě. Načítání seznamu škol běží ve vlastním kroku, při načtení z cache se žádné kolečko neukazuje a menu se otevře rovnou. (#126) @schizza
-- Integraci lze přidat jen jednou. Všechny děti i školy patří do jedné položky, druhá položka rozbíjela služby `bakalari.*`. Kdo má z dřívějška položek víc, uvidí upozornění v **Nastavení → Opravy** s návodem na sloučení. Služby si navíc hledají položku až při volání, takže po odebrání položky už nepadají až do restartu. (#125) @schizza
+- Since version 1.7.0, the integration setup dialog either got stuck on "Loading school list" or closed immediately with "Settings saved", making it impossible to add a child. Loading the school list now runs in its own step; when loaded from cache, no spinner is shown and the menu opens directly. (#126) @schizza
+- The integration can only be added once. All children and schools belong in a single entry; a second entry broke `bakalari.*` services. Users with multiple existing entries will see a notice in **Settings → Repairs** with instructions on how to merge them. Services also look up the entry when called, so removing an entry no longer causes failures until restart. (#125) @schizza
 
-### 🧹 Refaktoring / Údržba
+### 🧹 Refactoring / Maintenance
 
-- Knihovna async-bakalari-api 0.12.0 s novým modulem `Homeworks`. (#124) @sairon
-- Menu nastavení se jmenuje „Nastavení integrace Bakaláři" místo „Správa dětí", protože už obsahuje i nastavení úkolů. (#124) @sairon
+- `async-bakalari-api` 0.12.0 library with the new `Homeworks` module. (#124) @sairon
+- The settings menu is now named "Bakaláři integration settings" instead of "Manage children", as it now also includes homework settings. (#124) @sairon
 
-### ⚠️ Po aktualizaci
+### ⚠️ After Updating
 
-Home Assistant si při prvním startu po aktualizaci doinstaluje knihovnu 0.12.0 sám. Pokud se integrace nenačte a v logu je `cannot import name 'Homeworks' from 'async_bakalari_api'`, restartujte Home Assistant ještě jednou. V Dockeru případně v kontejneru spusťte `pip install async-bakalari-api==0.12.0` a restartujte. Chyba se objevila 1x při lokální kontrole na vývojářské verzi HA.
+Home Assistant will automatically install library 0.12.0 on the first startup after updating. If the integration fails to load and the log shows `cannot import name 'Homeworks' from 'async_bakalari_api'`, restart Home Assistant once more. In Docker, you can alternatively run `pip install async-bakalari-api==0.12.0` inside the container and restart. This error appeared once during local testing on a development version of HA.
 
 
 ---
 
-### 📦 Technické
+### 📦 Technical
 
-- Verze integrace: `v1.9.0`
-- Minimální verze Home Assistant: `2026.2.3+`
-- Knihovna: `async-bakalari-api==0.12.0`
-- Předchozí tag: `v1.8.0`
-- Autoři přispěli: @sairon, @schizza
+- Integration version: `v1.9.0`
+- Minimum Home Assistant version: `2026.2.3+`
+- Library: `async-bakalari-api==0.12.0`
+- Previous tag: `v1.8.0`
+- Contributors: @sairon, @schizza
 
 ## v1.8.0 - 2026-12-01
 
-### Co je nového
+### What's New
 
-### ✨ Nové funkce
+### ✨ New Features
 
-- Nový senzor `Absence - <dítě>`. Stav je celkové procento zameškaných hodin za školní rok, počítané z rozpisu po předmětech (součet zameškaných / součet odučených hodin). V atributech jsou počty hodin: omluvené (`excused`), neomluvené (`unexcused`), nerozhodnuté (`unsolved`), pozdní příchody (`late`), brzké odchody (`soon`), školní akce (`school`) a distanční výuka (`distance_teaching`), dále rozpis po předmětech (`per_subject`), dny s absencí (`per_day`) a hranice školy (`percentage_threshold`, `over_threshold`), aby šlo v kartě zvýraznit její překročení. Pokud škola rozpis po předmětech neposkytuje (oprávnění `ShowAbsencePercentage`), je stav `unknown` a počty hodin v atributech zůstávají. (#121, řeší #110) @schizza
-- Událost `bakalari_new_absence` se odpálí pro každý den, kde přibyla nebo se změnila absence, s předchozími počty v `previous`. První stažení po startu HA jen naplní cache, historie se jako nová nehlásí. V README je příklad automatizace pro notifikaci. (#121) @schizza
-- Služba `bakalari.refresh_absence`, WebSocket `bakalari/get_absence` a volitelný interval `scan_interval_absence` (výchozí 1 hodina). Při výpadku serveru zůstává poslední dobrý snapshot, senzor nepřepadává do `unknown`. (#121) @schizza
+- New `Absence - <child>` sensor. The state is the overall percentage of missed lessons for the school year, calculated from the per-subject breakdown (sum of missed / sum of taught lessons). Attributes contain lesson counts: excused (`excused`), unexcused (`unexcused`), unsolved (`unsolved`), late arrivals (`late`), early departures (`soon`), school events (`school`), and distance learning (`distance_teaching`), as well as the per-subject breakdown (`per_subject`), days with absence (`per_day`), and the school threshold (`percentage_threshold`, `over_threshold`) so exceeding it can be highlighted in a card. If the school does not provide the per-subject breakdown (`ShowAbsencePercentage` permission), the state is `unknown` while the lesson counts remain in attributes. (#121, fixes #110) @schizza
+- `bakalari_new_absence` event fires for each day where absence was added or changed, with previous counts in `previous`. The first fetch after HA startup only populates the cache; history is not reported as new. An automation example for notifications is in the README. (#121) @schizza
+- `bakalari.refresh_absence` service, `bakalari/get_absence` WebSocket, and optional `scan_interval_absence` interval (default 1 hour). On server outage, the last good snapshot is kept and the sensor does not drop to `unknown`. (#121) @schizza
 
-### 🧹 Refaktoring / Údržba
+### 🧹 Refactoring / Maintenance
 
-- Knihovna async-bakalari-api 0.11.0 s novým modulem `Absence` pro endpoint `absence/student`. (#121) @schizza
-- `services.yaml` popisuje všechny služby integrace, takže se v Nástroje pro vývojáře zobrazí i `mark_message_as_seen`, `refresh_messages`, `refresh_timetable` a `sign_all_marks`. (#121) @schizza
+- `async-bakalari-api` 0.11.0 library with the new `Absence` module for the `absence/student` endpoint. (#121) @schizza
+- `services.yaml` describes all integration services, so `mark_message_as_seen`, `refresh_messages`, `refresh_timetable`, and `sign_all_marks` now also appear in Developer Tools. (#121) @schizza
 
-### ℹ️ Poznámka
+### ℹ️ Note
 
-Dokumentace API význam jednotlivých počítadel absence nepopisuje. Mapování vychází z webu Bakalářů; pokud vám některé číslo nesedí s webem, založte prosím issue s oběma hodnotami.
+The API documentation does not describe the meaning of individual absence counters. The mapping is based on the Bakaláři web interface; if any number does not match the web, please open an issue with both values.
 
 
 ---
 
-### 📦 Technické
+### 📦 Technical
 
-- Verze integrace: `v1.8.0`
-- Minimální verze Home Assistant: `2026.2.3+`
-- Knihovna: `async-bakalari-api==0.11.0`
-- Předchozí tag: `v1.7.0`
-- Autoři přispěli: @schizza
+- Integration version: `v1.8.0`
+- Minimum Home Assistant version: `2026.2.3+`
+- Library: `async-bakalari-api==0.11.0`
+- Previous tag: `v1.7.0`
+- Contributors: @schizza
 
 ## v1.7.0 - 2026-12-01
 
-### Co je nového
+### What's New
 
-Verze 1.7.0 vychází krátce po 1.6.4, která přišla po půl roce bez vydání. Kdo přeskočí rovnou na 1.7.0, dostane obě sady změn, proto je tu i rekapitulace 1.6.4.
+Version 1.7.0 is released shortly after 1.6.4, which followed six months without a release. Anyone jumping straight to 1.7.0 gets both sets of changes, so a recap of 1.6.4 is included below.
 
-### ✨ Nové funkce
+### ✨ New Features
 
-- Seznam škol se obnovuje. Dřív se stáhl jednou při prvním nastavení a pak se používal navždy, takže škola, která se přestěhovala na nový server, zůstala ve výběru se starou adresou a nově přidané dítě tiše nevracelo žádná data. Teď se seznam při vstupu do nastavení obnoví, pokud je starší než 30 dní, a v menu nastavení je nová akce "Obnovit seznam škol ze serveru". Když server neodpoví, použije se dosavadní seznam; uloží se jen kompletní odpověď, takže výpadek jednoho města nepřepíše funkční cache. Existující instalace si seznam obnoví při prvním otevření nastavení. (#113, opravuje #104, nahrazuje #105 od @jankryh) @schizza
+- The school list now refreshes. Previously it was downloaded once during initial setup and used forever, so a school that moved to a new server stayed in the list with its old address and a newly added child silently returned no data. Now the list refreshes when opening settings if it is older than 30 days, and the settings menu has a new action "Refresh school list from server". If the server does not respond, the existing list is kept; only a complete response is saved, so an outage in one city will not overwrite a working cache. Existing installations will refresh the list the first time settings are opened. (#113, fixes #104, supersedes #105 by @jankryh) @schizza
 
-### 🐛 Opravy chyb
+### 🐛 Bug Fixes
 
-- Změna školy u dítěte si vyžádá nové přihlášení. Dřív se po změně školy uložila nová adresa serveru, ale zůstaly tokeny ze starého serveru, takže dítě nevracelo žádná data. Teď flow po výběru nové školy pokračuje přihlášením na novém serveru a nic se neuloží, dokud přihlášení neprojde. Přidání dítěte a změna školy sdílejí jeden přihlašovací krok. (#114, nahrazuje #102 od @jankryh) @schizza
+- Changing a child's school now requires logging in again. Previously, changing the school saved the new server address but kept the tokens from the old server, so the child returned no data. Now the flow continues with login on the new server after selecting a new school, and nothing is saved until login succeeds. Adding a child and changing a school share a single login step. (#114, supersedes #102 by @jankryh) @schizza
 
-### 🧹 Refaktoring / Údržba
+### 🧹 Refactoring / Maintenance
 
-- Knihovna async-bakalari-api 0.10.6: `schools_list` hlásí města, u kterých se seznam škol nepodařilo stáhnout, takže integrace pozná neúplný seznam. (#113) @schizza
-- Workflow Update Changelog smí otevřít pull request, takže CHANGELOG.md dostane záznam o vydání automaticky. (#116) @schizza
-- Bump verze na 1.7.0. (#118) @schizza
+- `async-bakalari-api` 0.10.6 library: `schools_list` reports cities where downloading the school list failed, so the integration can detect an incomplete list. (#113) @schizza
+- The Update Changelog workflow can now open a pull request, so `CHANGELOG.md` gets release entries automatically. (#116) @schizza
+- Bump version to 1.7.0. (#118) @schizza
 
-### ⏪ Rekapitulace 1.6.4 (vydáno 30. 11. 2026)
+### ⏪ 1.6.4 Recap (released 2026-11-30)
 
-- Entity už nejsou každou hodinu chvíli nedostupné. Obnova tokenu dřív znamenala kompletní reload integrace; teď se tokeny ukládají do dat konfigurace a integrace se restartuje jen při skutečné změně nastavení. Uložené přihlašovací údaje se při aktualizaci automaticky zmigrují. (#109, opravuje #45 a #108) @sairon
-- Integrace jde znovu nainstalovat na Home Assistant 2026.2.3 až 2026.5.x. Knihovna async-bakalari-api 0.10.5 vrátila minimální verze závislostí `aiohttp` a `orjson` tak, aby vyhovovaly pinům HA; 0.10.3 a 0.10.4 tam nešly nainstalovat. Běžná obnova tokenu se už neloguje jako WARNING. (#111) @schizza
-- CI instaluje knihovnu stejně jako Home Assistant, pod jeho `package_constraints.txt`. (#111) @schizza
+- Entities are no longer briefly unavailable every hour. Token refresh previously triggered a full integration reload; now tokens are stored in config data and the integration only restarts on an actual settings change. Saved credentials are migrated automatically on update. (#109, fixes #45 and #108) @sairon
+- The integration can once again be installed on Home Assistant 2026.2.3 through 2026.5.x. `async-bakalari-api` 0.10.5 restored minimum dependency versions for `aiohttp` and `orjson` to match HA's pins; 0.10.3 and 0.10.4 could not be installed there. Routine token refreshes are no longer logged as WARNING. (#111) @schizza
+- CI installs the library the same way Home Assistant does, under its `package_constraints.txt`. (#111) @schizza
 
-Celé poznámky: https://github.com/schizza/bakalari-ha/releases/tag/v1.6.4
+Full release notes: https://github.com/schizza/bakalari-ha/releases/tag/v1.6.4
 
 
 ---
 
-### 📦 Technické
+### 📦 Technical
 
-- Verze integrace: `v1.7.0`
-- Minimální verze Home Assistant: `2026.2.3+`
-- Knihovna: `async-bakalari-api==0.10.6`
-- Předchozí tag: `v1.6.4`
-- Autoři přispěli: @schizza (1.6.4 také @sairon)
+- Integration version: `v1.7.0`
+- Minimum Home Assistant version: `2026.2.3+`
+- Library: `async-bakalari-api==0.10.6`
+- Previous tag: `v1.6.4`
+- Contributors: @schizza (1.6.4 also @sairon)
 
 ## v1.6.4 - 2026-11-30
 
-### Co je nového
+### What's New
 
-### 🐛 Opravy chyb
+### 🐛 Bug Fixes
 
-- Entity už nejsou každou hodinu chvíli nedostupné. Obnova tokenu dřív znamenala kompletní reload integrace; teď se tokeny ukládají do dat konfigurace a integrace se restartuje jen při skutečné změně nastavení (přidání, úprava nebo smazání dítěte). Uložené přihlašovací údaje se při aktualizaci automaticky zmigrují. (#109, opravuje #45 a #108) @sairon
-- Integrace jde znovu nainstalovat na Home Assistant 2026.2.3 až 2026.5.x. Knihovna async-bakalari-api 0.10.5 vrací minimální verze závislostí `aiohttp` a `orjson` tak, aby vyhovovaly pinům HA; 0.10.3 a 0.10.4 tam nešly nainstalovat. (#111) @schizza
+- Entities are no longer briefly unavailable every hour. Token refresh previously triggered a full integration reload; now tokens are stored in config data and the integration only restarts on an actual settings change (adding, editing, or removing a child). Saved credentials are migrated automatically on update. (#109, fixes #45 and #108) @sairon
+- The integration can once again be installed on Home Assistant 2026.2.3 through 2026.5.x. `async-bakalari-api` 0.10.5 restores minimum dependency versions for `aiohttp` and `orjson` to match HA's pins; 0.10.3 and 0.10.4 could not be installed there. (#111) @schizza
 
-### 🧹 Refaktoring / Údržba
+### 🧹 Refactoring / Maintenance
 
-- Knihovna async-bakalari-api 0.10.5 navíc přestala logovat běžnou obnovu tokenu na úrovni WARNING. (#111) @schizza
-- CI instaluje knihovnu stejně jako Home Assistant, tedy pod jeho `package_constraints.txt`, takže nekompatibilní požadavek shodí CI místo tichého povýšení balíčků. Opinované verze ruff a basedpyright. (#111) @schizza
-- Bump verze na 1.6.4, oprava konfigurace bump-my-version a patičky release notes. (#112) @schizza
+- `async-bakalari-api` 0.10.5 also stopped logging routine token refreshes at WARNING level. (#111) @schizza
+- CI installs the library the same way Home Assistant does, under its `package_constraints.txt`, so an incompatible requirement fails CI instead of silently upgrading packages. Pinned `ruff` and `basedpyright` versions. (#111) @schizza
+- Bump version to 1.6.4, fix `bump-my-version` config and release notes footer. (#112) @schizza
 
 
 ---
 
-### 📦 Technické
+### 📦 Technical
 
-- Verze integrace: `v1.6.4`
-- Minimální verze Home Assistant: `2026.2.3+`
-- Knihovna: `async-bakalari-api==0.10.5`
-- Předchozí tag: `v1.6.3`
-- Autoři přispěli: @sairon, @schizza
+- Integration version: `v1.6.4`
+- Minimum Home Assistant version: `2026.2.3+`
+- Library: `async-bakalari-api==0.10.5`
+- Previous tag: `v1.6.3`
+- Contributors: @sairon, @schizza
 
 ## Changelog
 
 ## 1.6.2
 
-## 🐛 Opravy chyb
+## 🐛 Bug Fixes
 
 **Fix school year bounds (#97) @schizza**
 
-- Opravena chyba získávání počátečního data školního roku pro `Nástěnku` a `Zprávy`
+- Fixed an issue getting the school year start date for Noticeboard and Messages
 
 **Fixed issue when cached schools will hang initialization. (#98) @schizza**
 
-- Opravena chyba, kdy při inicializaci komponenty mohlo dojít k zasekuní na načítací obrazovce
+- Fixed an issue where component initialization could hang on the loading screen
 
 ## 1.6.1
 
-## 🐛 Opravy chyb
+## 🐛 Bug Fixes
 
 **Fixed fetching date in noticeboard funct. (#93) @schizza**
 
-- opravena chyba datumu při stahování dat pro `Nástěnku`
+- fixed a date bug when fetching data for Noticeboard
 
 ## 1.6.0
 
-## ✨ Nové funkce
+## ✨ New Features
 
 **Add noticeboard support to Bakalari integration (#91) @schizza**
 
-- přidána funkce `Nástěnka`
-- `Noticeboard` ze serverů stahuje stejná data jako `Komens`, lze tedy využít kartu `Zprávy` ve frontendu k zobrazení dat
+- added Noticeboard feature
+- `Noticeboard` fetches the same data from servers as `Komens`, so the Messages card in the frontend can be used to display the data
 
 ## v1.5.0
 
-## ✨ Nové funkce
+## ✨ New Features
 
 **Mark messages as read, improve logging (#88) @schizza**
 
-- přidán API point k podepsání známek `message_mark_as_read`
-- přidána možnost podepsat známku / známky
-- automaticky je známka podepsána na serveru školy, pokud se zavolá `service_call makr_seen`
+- added API endpoint to sign marks `message_mark_as_read`
+- added ability to sign a mark / marks
+- marks are automatically signed on the school server when `service_call makr_seen` is called
 
-## 🐛 Opravy chyb
+## 🐛 Bug Fixes
 
-- opravena chyba duplicit v loggeru
-- `log format` nyní ukazuje i volající funkci
+- fixed duplicate logger entries
+- `log format` now also shows the calling function
 
-## 🧹 Refaktoring / Údržba
+## 🧹 Refactoring / Maintenance
 
 **Refactors Bakalari client handling (#89) @schizza**
 
-- centralizace `BakalariClient` na úroveň `async_setup_entry`
-- vytvoření jedné sdílené instance `BakalariClient`, aby nedocházelo k duplicitnímu vytváření instance u každého dítěte.
-- `BakalariClient` je sdílený pro všechny koordinatory
+- centralized `BakalariClient` at the `async_setup_entry` level
+- created a single shared `BakalariClient` instance to avoid creating duplicate instances for each child
+- `BakalariClient` is shared across all coordinators
 
 ## v1.4.1
 
-## 🐛 Opravy chyb
+## 🐛 Bug Fixes
 
 **Refactor mark signing to refresh coordinator on success** (#87) @schizza
 
-- opravena chyba, kdy při neúspěšném `service_call` volání z API byl koordinator floodován refresh requesty
+- fixed an issue where a failed `service_call` from the API flooded the coordinator with refresh requests
 
 ## v1.4.0
 
-## ✨ Nové funkce
+## ✨ New Features
 
 - **Introduce `confirmed` filed to marks** (#83) @schizza
-  - zavádí novou funkci pro podpis známek
-  - nový atribut u známky - `confirmed`, který označuje, zda je zpráva přečtená
+  - introduces a new feature for signing marks
+  - new attribute on marks - `confirmed`, indicating whether the message is read
   
 
-## 🧹 Refaktoring / Údržba
+## 🧹 Refactoring / Maintenance
 
 - **Bump API version to 0.9.0** (#84) @schizza
   
-  - zvednuta verze pro API endpoint na 0.9.0
+  - bumped API endpoint version to 0.9.0
   
 - **Refactor Bakalari integration to separate coordinators** (#82) (#80) @schizza
   
-  - Rozdělení společného koordinátoru na vlasní koordinatory pro každý modul
-  - seznam dětí je nyní společný pro všechny entity přes `ChildrenIndex`
-  - Proveden update `async_setup_entry` pro každý koordinator zvlášť
-  - `Kalendář` nyní používá vlastní koordinator a kešuje data z koordinatoru
-  - Odstraněno přímé volání API z kalendáře, data se nyní využívají z koordinatoru
-  - Každý koordinator má nyní vlastní interval aktualizace
-  - Předělány entity, senzory, websocket a services na nové koordinatory
+  - Split the shared coordinator into dedicated coordinators for each module
+  - the list of children is now shared across all entities via `ChildrenIndex`
+  - Updated `async_setup_entry` for each coordinator separately
+  - `Calendar` now uses its own coordinator and caches data from it
+  - Removed direct API calls from the calendar; data is now consumed from the coordinator
+  - Each coordinator now has its own update interval
+  - Migrated entities, sensors, websocket, and services to the new coordinators
   
 
 
 ---
 
-## 📦 Technické
+## 📦 Technical
 
-- Verze integrace: `v1.4.0`
-- Vyžaduje API verzi `0.9.0+`
-- Minimální verze Home Assistant: `2025.9+`
-- Předchozí tag: `v1.3.1`
-- Autoři přispěli: @schizza
+- Integration version: `v1.4.0`
+- Requires API version `0.9.0+`
+- Minimum Home Assistant version: `2025.9+`
+- Previous tag: `v1.3.1`
+- Contributors: @schizza
 
 ## v1.3.1
 
-## ✨ Nové funkce
+## ✨ New Features
 
-- Přidány senzory pro jednotlivé předměty
+- Added sensors for individual subjects
   
-  - Původní senzor `all-marks` nyní drří pouze metadata k senzorům známek pro využití v Lovelace
-  - každý senzor pro `Předmět` nyní má svá metadata a drží všechny známky z daného předmětu
-  - senzor pro `Předmět` uvádí jako `native_value` celkový počet známek
-  - zrušen limit pro 30 posledních známek v předmětu
+  - The original `all-marks` sensor now only holds metadata for mark sensors for use in Lovelace
+  - each `Subject` sensor now has its own metadata and holds all marks for that subject
+  - the `Subject` sensor reports the total number of marks as `native_value`
+  - removed the limit of the last 30 marks per subject
   
-- Nový `snapshot` API pro známky
+- New `snapshot` API for marks
   
-  - agregace známek: celkové statistiky (počty, průměr, vážený průměr) a detailní rozpad dle předmětů.
-  - Pomocné atributy pro jednodušší využití agregovaných dat.
-  - Dynamická tvorba senzorů pro jednotlivé předměty na základě dostupných dat z `Bakalářů`
+  - mark aggregation: overall statistics (counts, average, weighted average) and detailed breakdown by subject.
+  - Helper attributes for easier use of aggregated data.
+  - Dynamic creation of sensors for individual subjects based on available data from `Bakaláři`
   
-- Zjednodušené volání API odstraněním generické funkce `_api_call` a zavedením přímých volání knihovny `async_bakalari_api.`
+- Simplified API calls by removing the generic `_api_call` function and using direct calls to `async_bakalari_api.`
   
 
-## 🐛 Opravy chyb
+## 🐛 Bug Fixes
 
-- ošetřeno generování `unique_id`
-- opravena chyba, kdy se senzory generovaly pouze pro poslední díte v seznamu
-- aktualizace agregační funkce, aby užívala již získaná data a zabránilo se opětovnému volání `get_items_for_child`
+- handled `unique_id` generation
+- fixed an issue where sensors were only generated for the last child in the list
+- updated the aggregation function to use already fetched data and avoid calling `get_items_for_child` again
 
-## 🧹 Refaktoring / Údržba
+## 🧹 Refactoring / Maintenance
 
-- Nahrazení několika asynchronních volání jediným voláním pro načtení známek (rychlejší a spolehlivější)
+- Replaced multiple async calls with a single call to fetch marks (faster and more reliable)
   
-- Interní zpracování známek přepracováno tak, aby lépe podporovalo agregace a odvozené informace
+- Reworked internal mark processing to better support aggregations and derived data
   
-- Sledování aktualizací koordinátoru: při objevení nových předmětů se senzory automaticky doplní bez potřeby plného reloadu
+- Coordinator update tracking: when new subjects appear, sensors are added automatically without needing a full reload
   
-- Odstraněn zastaralý kód související s původním způsobem inicializace senzorů
+- Removed obsolete code related to the original sensor initialization
   
-- přidán `basedpyright` do CI kontroly i lokální `make all` kontroly
+- added `basedpyright` to CI checks and local `make all` checks
   
-- přepracováno zpracování agregace známek u podřízených entit, přejmenování a přesunutí agregační funkce, aby byla struktura kódu přehlednější a lépe udržovatelná.
+- reworked mark aggregation handling in child entities, renamed and moved the aggregation function for a cleaner and more maintainable code structure.
   
-- vylepšeno zpracování událostí kalendáře díky konzistentnímu nakládání s časovými zónami
+- improved calendar event handling with consistent timezone handling
   
-- ošetření okrajových případů, kdy chyběl koncový čas události. Jako výchozí hodnota je použit čas začátku
+- handled edge cases where an event's end time was missing. Start time is used as the default value
   
-- přidány `unity_testy` k ověření `api_calls`
+- added `unit_tests` to verify `api_calls`
   
-  - správné chování, při chybějící knihovně
-  - chyby autentizace
-  - obecné chyby
-  - serializace `lock`
+  - proper behavior when the library is missing
+  - authentication errors
+  - general errors
+  - `lock` serialization
   
-- logovací zprávy nyní mají název modulu a třídy, což zpřehlední výstup a usnadňuje dohledání původu zprávy
+- log messages now include the module and class name, making output clearer and easier to trace
   
 
 
 ---
 
-## 📦 Technické
+## 📦 Technical
 
-- Verze integrace: `v1.3.0`
-- Minimální verze Home Assistant: `2025.9+`
-- Předchozí tag: `v1.2.0`
-- Autoři přispěli: @schizza
+- Integration version: `v1.3.0`
+- Minimum Home Assistant version: `2025.9+`
+- Previous tag: `v1.2.0`
+- Contributors: @schizza
 
 ## v1.2.0
 
-## ✨ Nové funkce
+## ✨ New Features
 
 - Enhances marks data and adds sensors (#71) @schizza
-  - Přidán senzor všech námek pro dítě, přidána pre-subject agregace
+  - Added an all-marks sensor for a child, added per-subject aggregation
   
 
-## 🧹 Refaktoring / Údržba
+## 🧹 Refactoring / Maintenance
 
-- bump verze verze API na 0.6.0
+- bump API version to 0.6.0
 
 
 ---
 
-## 📦 Technické
+## 📦 Technical
 
-- Verze integrace: `v1.2.0`
-- Vyžaduje API verzi `0.6.0+`
-- Minimální verze Home Assistant: `2025.9+`
-- Předchozí tag: `v1.1.0`
-- Autoři přispěli: @schizza
+- Integration version: `v1.2.0`
+- Requires API version `0.6.0+`
+- Minimum Home Assistant version: `2025.9+`
+- Previous tag: `v1.1.0`
+- Contributors: @schizza
 
 ## v1.1.0
 
-## ✨ Nové funkce
+## ✨ New Features
 
-- Migrace všech senzorů pod `coordinator` (#67)
-  Refaktoring senzorů, tak aby se pro správu dat používal jen koordinátor.
+- Migrate all sensors under `coordinator` (#67)
+  Refactored sensors to use only the coordinator for data management.
 
-Tato změna zlepšuje konzistenci dat a snižuje nadbytečné volání API tím, že centralizuje načítání a ukládání dat do mezipaměti.
-Do koordinátoru přibyla podpora pro `Zprávy` a `Rozvrh`
-Podpora migrace jedinečného ID do nového formátu založeného na ID konfigurační položky a klíči dítěte.
+This change improves data consistency and reduces redundant API calls by centralizing data fetching and caching.
+Added support for `Messages` and `Timetable` to the coordinator
+Added support for migrating unique IDs to a new format based on config entry ID and child key.
 
-## 🐛 Opravy chyb
+## 🐛 Bug Fixes
 
 **Sensor name** (#68) @schizza
 
-- Aktualizuje názvy senzorů tak, aby obsahovaly zkrácené jméno dítěte.
-  Tato změna zlepšuje přehlednost a umožňuje uživatelům snadno rozlišit senzory jednotlivých dětí, pokud je nakonfigurováno více dětí.
+- Updates sensor names to include the child's shortened name.
+  This change improves clarity and makes it easy for users to distinguish sensors for each child when multiple children are configured.
 
 **Fixes translations** (#66) @schizza
 
-- Opravuje překlady v češtině
+- Fixes Czech translations
 
 **Fixes usage of deprecated time function** (#65) @schizza
 
-- Funkce `time.time` byla označena jako zastaralá a nahrazena voláním `time()` bez prefixu názvu modulu.
+- The `time.time` function was marked as deprecated and replaced with calling `time()` without the module name prefix.
 
 **Improves authentication and logging** (#64) @schizza
 
-- Zlepšuje zpracování autentizace, aby se zabránilo vícenásobným požadavkům na reautorizaci, a vylepšuje logování pro snazší ladění.
-  - Přidává zámek, který brání souběžným požadavkům na reautorizaci pro stejné dítě.
-  - Zavádí správu stavu pro žádosti o reautorizaci, sleduje, kdy bylo znovupřihlášení vyžádáno.
-  - Aktualizuje úrovně logování na „debug“ pro méně ukecaný výstup za běžných okolností a zpřehledňuje logovací zprávy.
+- Improves authentication handling to prevent multiple reauthorization requests and improves logging for easier debugging.
+  - Adds a lock to prevent concurrent reauthorization requests for the same child.
+  - Introduces state management for reauthorization requests, tracking when re-login was requested.
+  - Updates log levels to "debug" for less verbose output under normal conditions and makes log messages clearer.
   
 
 **Improves authentication and sensor naming** (#63) @schizza
 
-- Přidává proces reautorizace pro případy, kdy vyprší přihlašovací údaje.
-- Vylepšuje názvy senzorů přidáním informací o dítěti pro větší přehlednost.
-- Aktualizuje konfiguraci senzorů pro větší konzistenci.
+- Adds a reauthorization process for when credentials expire.
+- Improves sensor names by adding child information for greater clarity.
+- Updates sensor configuration for greater consistency.
 
-## 🧹 Refaktoring / Údržba
+## 🧹 Refactoring / Maintenance
 
 **Improves Bakalari API handling and reauthentication** (#62) @schizza
 
-- Refaktorizace integraci Bakalářů pro zlepšení práce s API, správu tokenů.
-  - Implementace centrálního wrapperu pro API volání, která zajišťuje správné zpracování autentizace a chyb.
-    - Zavádí proces reautorizace a mechanismus pro resetování tokenu v případě problémů s autentizací.
-    - Migrace API endpointů na nový wrapper pro jednotné zpracování chyb a autentizace
+- Refactors the Bakaláři integration to improve API handling and token management.
+  - Implements a central wrapper for API calls that ensures proper authentication and error handling.
+    - Introduces a reauthorization process and a mechanism to reset the token on authentication issues.
+    - Migrates API endpoints to the new wrapper for unified error and authentication handling
     
   
 
 
 ---
 
-## 📦 Technické
+## 📦 Technical
 
-- Verze integrace: `v1.1.0`
-- Vyžaduje API verzi `0.5.0+`
-- Minimální verze Home Assistant: `2025.9+`
-- Předchozí tag: `v1.0.0`
-- Autoři přispěli: @schizza
+- Integration version: `v1.1.0`
+- Requires API version `0.5.0+`
+- Minimum Home Assistant version: `2025.9+`
+- Previous tag: `v1.0.0`
+- Contributors: @schizza
 
 ## 1.0.0
 
-## ✨ Nové funkce
+## ✨ New Features
 
-**Implementace `DeviceRegistry`** (#60) @schizza
+**`DeviceRegistry` implementation** (#60) @schizza
 
-- Přidána podpora `Device Registry` pro komponentu Bakaláři – vytváří zařízení pro každý dětský účet a zpřístupňuje verze knihoven.
+- Added `Device Registry` support for the Bakaláři component – creates a device for each child account and exposes library versions.
   
-- zavádí nové služby pro notifikace - nově přijaté známky, vyvolání obnovení dat, atd.
+- introduces new notification services - newly received marks, triggering data refresh, etc.
   
-- Přidán WebSocket API pro získávání známek a aktualizuje zpracování verzí.
+- Added WebSocket API for fetching marks and updates version handling.
   
-- Opravuje https://github.com/schizza/bakalari-ha/issues/46
+- Fixes https://github.com/schizza/bakalari-ha/issues/46
   
-- Přidány senzory známek využívající data z koordinátoru (prozatím pouze poslední přijatá známka)
+- Added mark sensors using data from the coordinator (for now only the last received mark)
   
-- Implementuje nové senzory pro zobrazení nových a posledních známek každého dítěte
+- Implements new sensors to display new and latest marks for each child
   
-- Staré senzory zůstávají kvůli zpětné kompatibilitě a budou odstraněny v budoucí aktualizaci po dokončení migrace.
+- Old sensors remain for backward compatibility and will be removed in a future update after migration is complete.
   
 
-## 🧹 Refaktoring / Údržba
+## 🧹 Refactoring / Maintenance
 
-**Rozdělení senzorů do samostatných souborů:**
+**Split sensors into separate files:**
 
-- Zlepšuje organizaci a udržovatelnost kódu.
-- Zachovává zpětnou kompatibilitu ponecháním starých entit.
+- Improves code organization and maintainability.
+- Preserves backward compatibility by keeping old entities.
 
 
 ---
 
-## 📦 Technické
+## 📦 Technical
 
-- Verze integrace: `v1.0.0`
-- Vyžaduje API verze: `0.5.0`
-- Minimální verze Home Assistant: `2025.9+`
-- Předchozí tag: `v0.1.1`
-- Autoři přispěli: @schizza
+- Integration version: `v1.0.0`
+- Requires API version: `0.5.0`
+- Minimum Home Assistant version: `2025.9+`
+- Previous tag: `v0.1.1`
+- Contributors: @schizza
 
 ## 0.1.1
 
-## ✨ Nové funkce
+## ✨ New Features
 
-Podpora Rozvrhu `Timetable module`
+Timetable support `Timetable module`
 
-- V API přidána možnost stažení aktuálního a permanentního rozvrhu.
+- Added option in the API to download the actual and permanent timetable.
 
 ## Breaking changes
 
-Karty Lovelace přesunuty do vlastního repozitáře  (schizza/bakalari-ha-frontend)
+Lovelace cards moved to their own repository  (schizza/bakalari-ha-frontend)
 
-- smazan www/bakalari-cards.js
-- karty pro Lovelace se nyní instalují přes HACS ve vlastním repozitáři
+- removed www/bakalari-cards.js
+- Lovelace cards are now installed via HACS from their own repository
 
-## 🐛 Opravy chyb
+## 🐛 Bug Fixes
 
-- funkce pro `timetable_actual` stahuje v módu dnes +- 7 dní (reálně tedy 3 týdny rozvrhu)
+- the `timetable_actual` function fetches in today +- 7 days mode (effectively 3 weeks of timetable)
 
-## 🧹 Refaktoring / Údržba
+## 🧹 Refactoring / Maintenance
 
-- Fix: Struktura ZIP souboru pro release
+- Fix: ZIP file structure for release
   
 - Chore/download counts (#34) (#35) @schizza
   
@@ -456,9 +456,9 @@ Added download badges for total and latest releases.
 
 ---
 
-## 📦 Technické
+## 📦 Technical
 
-- Verze integrace: `v0.1.1`
-- Minimální verze Home Assistant: `2025.9+`
-- Předchozí tag: `v0.1.0`
-- Autoři přispěli: @schizza
+- Integration version: `v0.1.1`
+- Minimum Home Assistant version: `2025.9+`
+- Previous tag: `v0.1.0`
+- Contributors: @schizza

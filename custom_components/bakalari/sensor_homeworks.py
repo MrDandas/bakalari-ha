@@ -22,7 +22,7 @@ class BakalariHomeworksSensor(BakalariEntity, SensorEntity):
         """Initialize the sensor for a specific child."""
         super().__init__(coordinator, child)
         self._attr_unique_id = f"{coordinator.entry.entry_id}:{child.key}:homeworks"
-        self._attr_name = f"Úkoly - {child.short_name}"
+        self._attr_name = f"Homework - {child.short_name}"
 
     @property
     def native_value(self) -> int | None:

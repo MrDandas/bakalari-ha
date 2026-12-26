@@ -1,69 +1,81 @@
-# Bakaláři for HomeAssistant
+# Bakaláři for Home Assistant
 
-> Osobní fork [schizza/bakalari-ha](https://github.com/schizza/bakalari-ha). Navíc umí spolehlivě hlásit nové zprávy
-> (i se stejným předmětem a po restartu), potvrzovat je přes `bakalari.confirm_message` a posílat omluvenky přes
-> `bakalari.send_absence`, a ukazuje plán akcí ve dvou kalendářích (akce třídy + družina, akce celé školy).
->
-> **Hotový školní dashboard i s návodem krok za krokem: [examples/dashboard](examples/dashboard/README.md).**
+Messages, timetable, marks, absence, homework and school events from the Czech school system Bakaláři, in Home Assistant.
 
-[![CI](https://img.shields.io/github/actions/workflow/status/schizza/bakalari-ha/ci.yml?branch=main)](https://github.com/schizza/bakalari-ha/actions) [![Validate](https://img.shields.io/github/actions/workflow/status/schizza/bakalari-ha/validate.yml?label=hassfest%20%26%20HACS&branch=main)](https://github.com/schizza/bakalari-ha/actions) [![HACS Custom](https://img.shields.io/badge/HACS-Custom-blue.svg)](https://hacs.xyz) [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.8%2B-41BDF5)](https://www.home-assistant.io/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-![GitHub Downloads](https://img.shields.io/github/downloads/schizza/bakalari-ha/total?label=downloads%20%28all%20releases%29)
-![Latest release downloads](https://img.shields.io/github/downloads/schizza/bakalari-ha/latest/total?label=downloads%20%28latest%29)
+![School dashboard: progress lines, timetable, events and messages](docs/images/dashboard.png)
 
-Custom komponenta pro Home Assistant, založená na [async-bakalari-api3](https://github.com/schizza/async-bakalari-api3), která umožňuje načítání data ze serveru školního systému Bakalářů a integraci s Home Assistantem.
+**Want this dashboard? Follow the [step-by-step guide](examples/dashboard/README.md).**
 
-## Instalace (HACS)
+This is a personal fork of [schizza/bakalari-ha](https://github.com/schizza/bakalari-ha), built on
+[async-bakalari-api3](https://github.com/schizza/async-bakalari-api3). What it adds:
 
-1. V HACS → **Integrations** → menu (⋮) → **Custom repositories**
-2. URL: `https://github.com/MrDandas/bakalari-ha`, Category: **Integration**
-3. Nainstaluj, restartuj HA.
-4. **Settings → Devices & Services → Add Integration → "Bakaláři"**, tím se komponenta nainstaluje a stáhne se do cahce seznam škol.
-5. V nastavení integrace se pak přidavají jednotlivé děti.
+- **Messages:** each new one is reported exactly once, also after a restart. Confirm them with `bakalari.confirm_message`,
+  write to a teacher with `bakalari.send_message`.
+- **Absence:** send an excuse note with `bakalari.send_absence`.
+- **School events:** two calendars per child (their own events, whole-school events), with a filter for the after-school club
+  and teachers.
+- **Timetable:** three weeks ahead.
+- **Dashboard:** the cards in the pictures.
 
-## Jedna položka integrace
+Everything here is in English. What comes from Bakaláři (subjects, messages, events) is shown as the school wrote it, and the
+messages, marks and absence cards come from a separate pack that is in Czech.
 
-Integrace je jeden „hub“, do kterého patří všechny děti i školy.
-Přidat ji lze jen jednou, další pokus Home Assistant odmítne.
-Pokud máte z dřívějška položek více, zobrazí se v **Nastavení → Opravy** upozornění.
-Služby `bakalari.*` totiž pracují jen s první nastavenou položkou, děti z dalších položek pro ně neexistují.
-Děti z ostatních položek přidejte přes **Konfigurovat → Přidat nové dítě** do jedné položky a zbylé položky odeberte.
+| Marks and absence | Lesson details | Phone |
+| --- | --- | --- |
+| ![Marks and absence cards](docs/images/marks.png) | ![Details of a lesson](docs/images/lesson.png) | ![Dashboard on a phone](docs/images/phone.png) |
 
-## Senzor
+Names in the pictures are blurred.
 
-- Zprávy
-  - tento senzor stahuje zprávy za poslední měsíc
-  - zprávy je možno podepisovat přímo ve Frontendu
-  - TODO: všechny zprávy za školní rok - problém je v limitu pro `recorder`\
-  v plánu je lokální cache, aby se "nezatěžoval" senzor
+## Installation
 
-- Nástěnka
-  - senzor `Nástěnka` stahuje připnuté zprávy na nástěnce
-  - data jsou stejná jako klasické zprávy, jen se stahují z jiného endpointu
-  - k zobrazení nástěnky v `Lovelace` je možné použít kartu `Zprávy` s\
-nastaveným senzorem na `Nástěnka`
- 
-- Rozvrh
-  - tento senzor stahuje rozvrh na aktuální týden +- 7 dní
+1. In the Marketplace (formerly HACS): **⋮ → Custom repositories**, add `https://github.com/MrDandas/bakalari-ha`, type **Integration**.
+   If you have the original version by `schizza`, remove it first, the two can't be installed together.
+2. Install **Bakaláři** and restart Home Assistant.
+3. **Settings → Devices & services → Add integration → Bakaláři**.
+4. Add each child in the integration's settings: **Configure → Add a child**, pick the school and log in.
+5. Optional: **Configure → Event filter** for the after-school club and teachers.
+
+Installed before v1.14.0? Your entity ids stay as they were (`sensor.…_zpravy_…`), only the displayed names turn English.
+
+## Single Integration Entry
+
+The integration is a single "hub" to which all children and schools belong.
+It can only be added once; Home Assistant will reject another attempt.
+If you have multiple entries from before, a warning will appear in **Settings → Repairs**.
+The `bakalari.*` services only work with the first configured entry; children from other entries do not exist for them.
+Add children from other entries via **Configure → Add a child** into one entry and remove the remaining entries.
+
+## Sensors
+
+- Messages
+  - this sensor holds the messages of this school year
+  - messages can be signed directly in the Frontend
+
+- Noticeboard
+  - the `Noticeboard` sensor downloads pinned messages on the noticeboard
+  - the data is the same as regular messages, just downloaded from a different endpoint
+  - to display the noticeboard in `Lovelace`, use the messages card with the sensor set to `Noticeboard`
+
+- Timetable
+  - this sensor holds the timetable from last week to three weeks ahead
 
 - Absence
-  - senzor `Absence` stahuje absenci dítěte z endpointu `absence/student`
-  - stav je celkové procento zameškaných hodin za školní rok, počítá se z rozpisu po předmětech
-  - pokud škola rozpis po předmětech neposkytuje (oprávnění `ShowAbsencePercentage`), je stav `unknown` a k dispozici zůstávají počty hodin v atributech
-  - při nové nebo změněné absenci se odpálí událost `bakalari_new_absence`
+  - the `Absence` sensor downloads the child's absence from the `absence/student` endpoint
+  - the state is the overall percentage of missed lessons for the school year, calculated from the subject breakdown
+  - if the school does not provide a subject breakdown (`ShowAbsencePercentage` permission), the state is `unknown` and lesson counts remain available in attributes
+  - on new or changed absence, the `bakalari_new_absence` event is fired
 
-- Známky
-  - každý předmět má nyní svůj vlastní senzor
-  - lze podepisovat známky - buď jednotlivě u každé známky nebo hromadně v záhlaví Lovelace karty\
-  u nepodepsné známky se zobrazí ikona podpisu, která je proklikávací.
-  - původní senzor `all_marks` udržuje pouze metadata pro Lovelace kartu
-  - ze školního serveru se již stahují všechny známky, zrušen limit 30 posledních
-  - známky jsou agregované per-předmět a per-child
-  - zobrazení poslední přijaté známky nadále funguje bez rozdílu
-  - přidána možnost `fire_event` pro vyvolání události při nové známce, bude sloužit k oznámení např. v mobilní aplikaci
-  - přidána možnost Websocketu
-  - známky lze nyní podepsat zavoláním `service_call` - `mark_as_seen` nebo `sign_all_marks`
+- Marks
+  - each subject has its own sensor
+  - marks can be signed - either individually for each mark or in bulk in the Lovelace card header\
+  an unsigned mark shows a clickable signature icon.
+  - the original `all_marks` sensor only holds metadata for the Lovelace card
+  - all marks are downloaded, not just the latest 30
+  - marks are aggregated per-subject and per-child
+  - a new mark fires the `bakalari_new_mark` event, for example for a phone notification
+  - marks can be signed with the `bakalari.sign_all_marks` service
 
-Příklad metadat v senzoru `Všechny známky`
+Example metadata in the `All marks` sensor
 
 ```yaml
 friendly_names:
@@ -79,9 +91,9 @@ mapping_names:
     abbr: M
 sensor_map:
   "2": >-
-    sensor.bakalari_...._znamky_cj_jméno_dítěte
+    sensor.bakalari_...._marks_cj_anna
   "10": >-
-    sensor.bakalari_...._znamky_m_jméno_dítěte
+    sensor.bakalari_...._marks_m_anna
 summary:
   wavg: "1.22"
   avg: "1.16"
@@ -91,89 +103,89 @@ summary:
   total_non_point_marks: "105"
 ```
 
-## Anotované známky (is_new) a události
+## Annotated Marks (is_new) and Events
 
-- Každá známka je při zpracování anotovaná příznakem `is_new`. Ten je `true`, pokud kombinace (dítě, id známky) ještě nebyla v interní cache integrace.
-- Tento příznak používají senzory pro výpočet počtu nových známek a agregace po předmětech.
-- Cache „seen“ je in-memory. Po restartu HA se nově načtené známky dočasně považují za nové, dokud je integrace nevyhodnotí a neodpálí události. Pokud potřebuješ trvalé chování přes restarty, je vhodné použít automatizace (viz níže) a/nebo budoucí perzistenci.
+- Each mark is annotated with the `is_new` flag during processing. It is `true` if the combination (child, mark id) was not yet in the integration's internal cache.
+- Sensors use this flag to calculate the number of new marks and per-subject aggregations.
+- The "seen" cache is in-memory. After an HA restart, newly loaded marks are temporarily considered new until the integration evaluates them and fires events. If you need persistent behavior across restarts, use automations (see below) and/or future persistence.
 
-### Událost `bakalari_new_mark`
+### `bakalari_new_mark` Event
 
-- Při objevení nové známky integrace vyvolá událost `bakalari_new_mark` na Event Busu.
-- Payload obsahuje atributy známky dle Bakalářů (např. `id`, `date`, `subject_id`, `subject_abbr`, `subject_name`, `caption`, `theme`, `mark_text`, `is_points`, …).
+- When a new mark appears, the integration fires the `bakalari_new_mark` event on the Event Bus.
+- The payload contains mark attributes according to Bakaláři (e.g., `id`, `date`, `subject_id`, `subject_abbr`, `subject_name`, `caption`, `theme`, `mark_text`, `is_points`, …).
 
-### Příklad automatizace (oznámení o nové známce)
+### Automation Example (New Mark Notification)
 
 ```yaml
-alias: Bakaláři – nová známka (notifikace)
-description: Odeslat push notifikaci při nové známce
+alias: Bakaláři – new mark (notification)
+description: Send push notification on new mark
 mode: parallel
 trigger:
   - platform: event
     event_type: bakalari_new_mark
 condition: []
 action:
-  - service: notify.mobile_app_telefon
+  - service: notify.mobile_app_phone
     data:
-      title: "Nová známka – {{ trigger.event.data.subject_abbr or trigger.event.data.subject_name }}"
+      title: "New mark – {{ trigger.event.data.subject_abbr or trigger.event.data.subject_name }}"
       message: >-
         {{ (trigger.event.data.date | as_datetime).strftime('%-d. %-m. %Y') if trigger.event.data.date else '' }}
-        {{ trigger.event.data.caption or 'Hodnocení' }}:
+        {{ trigger.event.data.caption or 'Mark' }}:
         {{ trigger.event.data.mark_text }}
       data:
         url: /lovelace/bakalari
 ```
 
-## Události pro zprávy (Komens)
+## Message Events (Komens)
 
-- Při nové zprávě se odpálí událost `bakalari_new_message`, při novém příspěvku na nástěnce `bakalari_new_noticeboard_message`. Každá zpráva se hlásí jednou.
-- Seznam již nahlášených zpráv přežije restart HA. Zprávy, které přišly, když HA neběžel, se nahlásí po startu.
-- První úspěšné stažení (i u později přidaného dítěte) si stávající zprávy jen zapamatuje.
-- Kontroluje se každých 30 minut mezi 6:00 a 20:00. Mimo tyto hodiny se server nevolá, ani přes `bakalari.refresh_messages`. Výjimkou je start HA a znovunačtení integrace.
-- Když se stažení nepovede, je senzor `unavailable` (dříve ukazoval 0 zpráv).
+- On a new message, the `bakalari_new_message` event is fired; on a new noticeboard post, `bakalari_new_noticeboard_message`. Each message is reported once.
+- The list of already reported messages survives an HA restart. Messages that arrived while HA was not running are reported after startup.
+- The first successful download (including for a child added later) only remembers existing messages.
+- It checks every 30 minutes between 6:00 and 20:00. Outside these hours, the server is not called, not even via `bakalari.refresh_messages`. Exceptions are HA startup and integration reload.
+- When the download fails, the sensor is `unavailable` (previously it showed 0 messages).
 
 Payload:
 ```yaml
-child_key: <kompozitní klíč dítěte>
-child_name: <jméno dítěte>
+child_key: <composite child key>
+child_name: <child name>
 message:
-  mid: "<id zprávy>"
-  title: "<předmět>"
+  mid: "<message id>"
+  title: "<subject>"
   text: "<HTML>"
-  text_plain: "<text bez HTML, se zachovanými řádky a odkazy>"
-  sender: "<odesílatel>"
+  text_plain: "<text without HTML, preserving line breaks and links>"
+  sender: "<sender>"
   sent: "2026-10-05"
   sent_at: "2026-10-05T14:30:00+02:00"
   read: false
-  needs_confirm: false   # true = učitel čeká na potvrzení
-  attachments: [{ id: "<id>", name: "<soubor>" }]
+  needs_confirm: false   # true = teacher is waiting for confirmation
+  attachments: [{ id: "<id>", name: "<file>" }]
 ```
 
-Příklad automatizace (notifikace):
+Automation example (notification):
 ```yaml
-alias: Bakaláři – nová zpráva (notifikace)
+alias: Bakaláři – new message (notification)
 mode: parallel
 trigger:
   - platform: event
     event_type: bakalari_new_message
 action:
-  - service: notify.mobile_app_telefon
+  - service: notify.mobile_app_phone
     data:
-      title: "Nová zpráva – {{ trigger.event.data.message.title }}"
+      title: "New message – {{ trigger.event.data.message.title }}"
       message: "{{ trigger.event.data.message.text_plain }}"
       data:
         url: /lovelace/bakalari
 ```
 
-## Události pro absenci
+## Absence Events
 
-- Při každém stažení absence integrace porovná počty hodin po dnech s předchozím stažením.
-- Pro každý den, kde se počty změnily nebo který je nový a má nenulovou absenci, se odpálí událost `bakalari_new_absence`.
-- První stažení po startu HA jen naplní cache, historie se jako nová nehlásí.
+- On each absence download, the integration compares lesson counts per day with the previous download.
+- For each day where the counts changed or which is new and has non-zero absence, the `bakalari_new_absence` event is fired.
+- The first download after HA startup only populates the cache; history is not reported as new.
 
 Payload:
 ```yaml
-child_key: <kompozitní klíč dítěte>
+child_key: <composite child key>
 day:
   date: "2024-03-07"
   unsolved: 2
@@ -184,103 +196,107 @@ day:
   school: 0
   distance_teaching: 0
   absent: 2
-previous: null   # nebo předchozí počty téhož dne, pokud se změnily
+previous: null   # or previous counts for the same day if they changed
 ```
 
-Příklad automatizace (notifikace):
+Automation example (notification):
 ```yaml
-alias: Bakaláři – nová absence (notifikace)
+alias: Bakaláři – new absence (notification)
 mode: parallel
 trigger:
   - platform: event
     event_type: bakalari_new_absence
 action:
-  - service: notify.mobile_app_telefon
+  - service: notify.mobile_app_phone
     data:
       title: "Absence {{ trigger.event.data.day.date }}"
       message: >-
-        Omluvené {{ trigger.event.data.day.ok }}, neomluvené {{ trigger.event.data.day.missed }},
-        nerozhodnuté {{ trigger.event.data.day.unsolved }}, pozdní příchody {{ trigger.event.data.day.late }}
+        Excused {{ trigger.event.data.day.ok }}, unexcused {{ trigger.event.data.day.missed }},
+        unsolved {{ trigger.event.data.day.unsolved }}, late arrivals {{ trigger.event.data.day.late }}
 ```
 
-## Domácí úkoly
+## Homework
 
-- Úkoly se zobrazují jako seznam úkolů `todo.Úkoly - <dítě>`. Stačí standardní karta `todo-list`, vlastní karta není potřeba.
-  - Položka: `<předmět>: <zadání>`, termín odevzdání, v popisu učitel a poznámka.
-  - Zaškrtnutím se úkol označí jako hotový v Bakalářích, odškrtnutím jako nehotový. Text, termín ani popis úkolu změnit nelze.
-- Načítají se úkoly zadané nebo s termínem odevzdání za posledních 7 dní a novější. Počet dní (0 až 365) změníte v nastavení integrace přes **Konfigurovat → Nastavení domácích úkolů → Počet dní zpět**. Nastavení platí pro všechny děti v této položce integrace. Hodnota 0 načítá úkoly od dneška. Starší úkoly ze seznamu zmizí, hotové i nehotové.
-- Při objevení nového úkolu se odpálí událost `bakalari_new_homework`. První načtení po startu HA událost neodpálí.
+- Homework is displayed as a to-do list `todo.Homework - <child>`. A standard `todo-list` card is enough; no custom card is needed.
+  - Item: `<subject>: <assignment>`, due date, teacher and note in the description.
+  - Checking it marks the homework as done in Bakaláři; unchecking marks it as not done. The text, due date, or description cannot be edited.
+- Homework assigned or due in the last 7 days and newer is loaded. You can change the number of days (0 to 365) in the integration settings via **Configure → Homework settings → Days back**. The setting applies to all children in this integration entry. A value of 0 loads homework from today onwards. Older homework disappears from the list, both done and undone.
+- When new homework appears, the `bakalari_new_homework` event is fired. The first load after HA startup does not fire the event.
 
 ```yaml
 type: todo-list
-entity: todo.bakalari_ukoly_superdite
+entity: todo.bakalari_homework_anna
 ```
 
-Payload události:
+Event payload:
 ```yaml
-child_key: <kompozitní klíč dítěte>
-homework: <úkol, viz atribut `homeworks` senzoru Úkoly>
+child_key: <composite child key>
+homework: <homework, see `homeworks` attribute of the `Homework` sensor>
 ```
 
-Označení úkolu jako hotového z automatizace:
+Marking homework as done from an automation:
 ```yaml
 service: todo.update_item
 target:
-  entity_id: todo.bakalari_ukoly_superdite
+  entity_id: todo.bakalari_homework_anna
 data:
-  item: "<id úkolu>"
+  item: "<homework id>"
   status: completed
 ```
 
-## Služby
+## Services
 
 - `bakalari.mark_as_seen`
-  - Parametry: `mark_id` (povinné), `child_key` (volitelné – pokud není, použije se první dítě).
-  - Popis: Označí známku jako „viděnou“ a potlačí její opětovné hlášení jako novou.
+  - Parameters: `mark_id` (required), `child_key` (optional – if omitted, the first child is used).
+  - Description: Marks a mark as "seen" and suppresses reporting it again as new.
+
+- `bakalari.sign_all_marks`
+  - Parameters: `child_key` (required), `subjects` (required, list of subject ids).
+  - Description: Signs the marks of the given subjects.
 
 - `bakalari.refresh`
-  - Popis: Okamžitě obnoví data známek (jinak běží podle intervalu).
+  - Description: Immediately refreshes mark data (otherwise runs on its interval).
 
 - `bakalari.mark_message_as_seen`
-  - Parametry: `message_id` (povinné), `child_key` (volitelné).
-  - Popis: Označí zprávu na serveru jako přečtenou. Když to server odmítne, služba skončí chybou.
+  - Parameters: `message_id` (required), `child_key` (optional).
+  - Description: Marks a message as read on the server. If the server rejects it, the service fails with an error.
 
 - `bakalari.confirm_message`
-  - Parametry: `message_id` (povinné), `child_key` (volitelné).
-  - Popis: Potvrdí zprávu, která potvrzení vyžaduje, a ověří, že ji server má opravdu potvrzenou. Jinak skončí chybou. Opakované potvrzení nevadí.
+  - Parameters: `message_id` (required), `child_key` (optional).
+  - Description: Confirms a message that requires confirmation and verifies that the server actually has it confirmed. Otherwise fails with an error. Repeated confirmation is harmless.
 
-- `bakalari.send_absence` (vrací odpověď, `response_variable`)
-  - Parametry: `command` (např. `18.12. 7:00-8:40 Logopedie`, `zítra`, `18.12.-19.12.`), nebo `start` + `end` (+ `reason`);
-    `today` (den, kdy byl příkaz napsán), `confirm` (výchozí `false` = jen náhled), `child_key` (volitelné).
-  - Bez času = celý den (00:00:00–23:59:59), bez důvodu = „Rodinné důvody“. Posílá se výchozímu učiteli pro omluvenky.
-  - Odpověď: `status` = `draft` | `sent` | `unknown` | `refused`, `message`, `child`, `teacher`, `start`, `end`, `whole_day`,
-    `reason`, `summary`. `sent` jen když ji server ukáže v odeslaných; `unknown` = zkontroluj aplikaci, sama se znovu neposílá.
-    Překryv s už odeslanou omluvenkou = `refused`. Chyba = nic neodešlo.
+- `bakalari.send_absence` (returns response, `response_variable`)
+  - Parameters: `command` (e.g. `18.12. 7:00-8:40 Logopedie`, `tomorrow`, or the Czech `zítra`, `18.12.-19.12.`), or `start` + `end` (+ `reason`);
+    `today` (the day the command was written), `confirm` (default `false` = preview only), `child_key` (optional).
+  - No time = whole day (00:00:00–23:59:59), no reason = "Rodinné důvody" (family reasons). Sent to the default teacher for excuse notes.
+  - Response: `status` = `draft` | `sent` | `unknown` | `refused`, `message`, `child`, `teacher`, `start`, `end`, `whole_day`,
+    `reason`, `summary`. `sent` only when the server shows it in sent items; `unknown` = check the app, it is not resent automatically.
+    Overlap with an already sent excuse note = `refused`. Error = nothing was sent.
 
-- `bakalari.send_message` (vrací odpověď, `response_variable`)
-  - Pošle zprávu (Komens) jednomu učiteli, nikdy skupině ani všem. Parametry: `to` (jméno nebo jeho část, i bez diakritiky; musí
-    sedět právě na jednoho), `title`, `text`, `confirm` (výchozí `false` = jen náhled), `child_key` (volitelné).
-    K odeslání je potřeba celé jméno, tak jak ho vrátil náhled v `teacher`.
-  - Odpověď: `status` = `draft` | `sent` | `unknown` | `refused` (stejný význam jako u omluvenky), `teacher` (celé jméno), `message`,
-    `child`, `title`, `text`. Stejná zpráva podruhé do 10 minut = `refused`.
+- `bakalari.send_message` (returns response, `response_variable`)
+  - Sends a message (Komens) to one teacher, never to a group or everyone. Parameters: `to` (name or part of it, even without diacritics; must
+    match exactly one), `title`, `text`, `confirm` (default `false` = preview only), `child_key` (optional).
+    To send, the full name as returned by the preview in `teacher` is required.
+  - Response: `status` = `draft` | `sent` | `unknown` | `refused` (same meaning as for excuse notes), `teacher` (full name), `message`,
+    `child`, `title`, `text`. Same message a second time within 10 minutes = `refused`.
 
 - `bakalari.refresh_events`
-  - Popis: Okamžitě načte plán akcí (jinak každé 3 h přes den). Kalendáře „School events“ (akce jeho třídy, jeho vlastní a
-    družiny) a „School-wide events“ (akce bez třídy). Akce jen pro jiné třídy se nezobrazují. Třída se čte z účtu;
-    změna (1.A -> 2.A) vyvolá událost `bakalari_class_changed` (`child_key`, `child_name`, `old`, `new`).
+  - Description: Immediately loads the event schedule (otherwise every 3 hours during the day). Calendars "School events" (events of their class, their own, and
+    after-school club) and "School-wide events" (events without a class). Events only for other classes are not shown. The class is read from the account;
+    a change (1.A -> 2.A) fires the `bakalari_class_changed` event (`child_key`, `child_name`, `old`, `new`).
 
 - `bakalari.refresh_messages`
-  - Popis: Okamžitě obnoví data zpráv.
+  - Description: Immediately refreshes message data.
 
 - `bakalari.refresh_timetable`
-  - Popis: Okamžitě obnoví data rozvrhu.
+  - Description: Immediately refreshes timetable data.
 
 - `bakalari.refresh_absence`
-  - Popis: Okamžitě obnoví data absence.
+  - Description: Immediately refreshes absence data.
 - `bakalari.refresh_homeworks`
-  - Popis: Okamžitě obnoví domácí úkoly.
+  - Description: Immediately refreshes homework.
 
-Příklady volání:
+Call examples:
 ```yaml
 service: bakalari.mark_as_seen
 data:
@@ -296,25 +312,25 @@ data:
 
 ## WebSocket API
 
-Využij v Dev Tools → WebSocket, nebo z vlastních frontend karet.
+Use in Dev Tools → WebSocket, or from custom frontend cards.
 
 - `bakalari/get_marks`
-  - Payload: `config_entry_id` (string), `child_key` (volitelné), `limit` (volitelné, default 50)
-  - Výsledek: `{ "items": [ ... ] }` – plochý seznam známek s `is_new`.
+  - Payload: `config_entry_id` (string), `child_key` (optional), `limit` (optional, default 50)
+  - Result: `{ "items": [ ... ] }` – flat list of marks with `is_new`.
 
 - `bakalari/get_messages`
-  - Payload: `config_entry_id` (string), `child_key` (volitelné), `limit` (volitelné, default 50)
-  - Výsledek: `{ "items": [ ... ] }` – seznam zpráv s `is_new`.
+  - Payload: `config_entry_id` (string), `child_key` (optional), `limit` (optional, default 50)
+  - Result: `{ "items": [ ... ] }` – list of messages with `is_new`.
 
 - `bakalari/get_timetable`
-  - Payload: `config_entry_id` (string), `child_key` (volitelné), `limit` (volitelné, default 3)
-  - Výsledek: `{ "items": [ ... ] }` – seznam týdnů rozvrhu (aktuální, +1 týden, -1 týden).
+  - Payload: `config_entry_id` (string), `child_key` (optional), `limit` (optional, default 3)
+  - Result: `{ "items": [ ... ] }` – list of timetable weeks in this order: this week, 1, 2 and 3 weeks ahead, last week.
 
 - `bakalari/get_absence`
-  - Payload: `config_entry_id` (string), `child_key` (volitelné)
-  - Výsledek: `{ "absence": { ... } }` – snapshot absence dítěte (viz datový model níže), procenta jako zlomky (0.18 = 18 %).
+  - Payload: `config_entry_id` (string), `child_key` (optional)
+  - Result: `{ "absence": { ... } }` – snapshot of the child's absence (see data model below), percentages as fractions (0.18 = 18%).
 
-Příklad požadavku/odpovědi:
+Example request/response:
 ```json
 { "id": 1, "type": "bakalari/get_marks", "config_entry_id": "<entry_id>", "limit": 25 }
 ```
@@ -322,159 +338,157 @@ Příklad požadavku/odpovědi:
 { "id": 1, "type": "result", "success": true, "result": { "items": [ /* ... */ ] } }
 ```
 
-## Intervaly dotazování
+## Polling Intervals
 
-- Známky: klíč `scan_interval` (sekundy), výchozí 900 s. Probíhá s jitterem ±10 % kvůli omezení špiček.
-- Zprávy a nástěnka: klíče `scan_interval_messages` a `scan_interval_noticeboard` (sekundy), výchozí 1800 s. Také s jitterem ±10 %. Jen mezi 6:00 a 20:00.
-- Rozvrh: klíč `scan_interval_timetable` (sekundy), výchozí 21600 s (6 h). Také s jitterem ±10 %.
-- Absence: klíč `scan_interval_absence` (sekundy), výchozí 3600 s. Také s jitterem ±10 %.
-- Úkoly: klíč `scan_interval_homeworks` (sekundy), výchozí 3600 s. Také s jitterem ±10 %.
+- Marks: key `scan_interval` (seconds), default 900 s. Runs with ±10% jitter to reduce spikes.
+- Messages and noticeboard: keys `scan_interval_messages` and `scan_interval_noticeboard` (seconds), default 1800 s. Also with ±10% jitter. Only between 6:00 and 20:00.
+- Timetable: key `scan_interval_timetable` (seconds), default 21600 s (6 h). Also with ±10% jitter.
+- Absence: key `scan_interval_absence` (seconds), default 3600 s. Also with ±10% jitter.
+- Homework: key `scan_interval_homeworks` (seconds), default 3600 s. Also with ±10% jitter.
 
-Poznámky:
-- Intervaly se aplikují per koordinátor. Pokud nejsou klíče v options přítomné, použijí se výchozí hodnoty.
-- Po ručním volání služeb `refresh*` se naplánuje další cyklus opět podle intervalu.
+Notes:
+- Intervals are applied per coordinator. If keys are not present in options, default values are used.
+- After manually calling `refresh*` services, the next cycle is scheduled again according to the interval.
 
-## Karty pro Lovelace jsou nyní instalovány přes HACS ve vlastím [repozitáři](https://github.com/schizza/bakalari-ha-frontend).
+## Lovelace cards
 
-- v HACS přidej repozitář `https://github.com/schizza/bakalari-ha-frontend`
-  - typ: `Ovládací panel`
-  - nainstaluj poslední verzi
-  - pak lze do Lovelace přidat vlastní kartu dle požadovaného typu
-    - Zprávy `type: custom:bakalari-messages-card`
-  - více informací o kartách najdete v [repozitáři](https://github.com/schizza/bakalari-ha-frontend)
+The dashboard in the pictures uses our [own cards](examples/dashboard/README.md) and the card pack
+[bakalari-ha-frontend](https://github.com/schizza/bakalari-ha-frontend). To install just the card pack:
 
-## Přehled senzorů a atributů
+- in the Marketplace, add the repository `https://github.com/schizza/bakalari-ha-frontend`
+  - type: `Dashboard`
+  - install the latest version
+  - then you can add a custom card to Lovelace according to the desired type
+    - Messages `type: custom:bakalari-messages-card`
 
-Níže je stručný přehled vytvářených entit a jejich stavů/atributů.
+## Overview of Sensors and Attributes
 
-- Nové známky – `sensor.Nové známky - <dítě>`
-  - Stav: počet nových známek (počítá se podle příznaku is_new u každé známky)
-  - Atributy:
-    - `child_key`: identifikátor dítěte
-    - `recent`: posledních několik známek (každá položka nese alespoň: `id`, `date`, `subject_id`, `subject_abbr`, `subject_name`, `caption`, `theme`, `mark_text` nebo `points_text`, `is_points`, případně `weight/coef/coefficient`, a hlavně `is_new`)
-    - `total_marks_cached`: kolik známek je právě v cache koordinátoru
+Below is a brief overview of the created entities and their states/attributes.
 
-- Poslední známka – `sensor.Poslední známka - <dítě>`
-  - Stav: krátký text „<předmět> <známka>“, např. „M 1“
-  - Atributy:
-    - `child_key`: identifikátor dítěte
-    - `last`: poslední známka (stejná struktura položky jako výše)
+- New marks – `sensor.New marks - <child>`
+  - State: number of new marks (counted by the `is_new` flag on each mark)
+  - Attributes:
+    - `child_key`: child identifier
+    - `recent`: last few marks (each item carries at least: `id`, `date`, `subject_id`, `subject_abbr`, `subject_name`, `caption`, `theme`, `mark_text` or `points_text`, `is_points`, optionally `weight/coef/coefficient`, and especially `is_new`)
+    - `total_marks_cached`: how many marks are currently in the coordinator cache
 
-- Známky podle předmětu – `sensor.Známky <ABBR> - <dítě>` (dynamicky generované per předmět)
-  - Stav: počet známek v daném předmětu
-  - Atributy:
-    - `child_key`: identifikátor dítěte
-    - `subject_key`: interní klíč předmětu (id nebo zkratka či jméno)
-    - `subject`: agregované statistiky pro předmět:
+- Last mark – `sensor.Last mark - <child>`
+  - State: short text "<subject> <mark>", e.g. "M 1"
+  - Attributes:
+    - `child_key`: child identifier
+    - `last`: last mark (same item structure as above)
+
+- Marks by subject – `sensor.Marks <ABBR> - <child>` (dynamically generated per subject)
+  - State: number of marks in the given subject
+  - Attributes:
+    - `child_key`: child identifier
+    - `subject_key`: internal subject key (id, abbreviation, or name)
+    - `subject`: aggregated statistics for the subject:
       - `count`, `new_count`, `numeric_count`, `non_numeric_count`
-      - `avg` (aritmetický průměr), `wavg` (vážený průměr)
-      - `last_text`, `last_date` (poslední známka a datum)
-    - `recent`: poslední známky pro daný předmět (položky se stejnou strukturou jako výše)
+      - `avg` (arithmetic average), `wavg` (weighted average)
+      - `last_text`, `last_date` (last mark and date)
+    - `recent`: recent marks for the given subject (items with the same structure as above)
 
-- Pomocný index – `sensor.Všechny známky - <dítě>`
-  - Stav: počet předmětů pro dané dítě (celkem)
-  - Atributy:
-    - `friendly_names`: seznam názvů předmětů
-    - `mapping_names`: mapování ID → `{ name, abbr }`
-    - `sensor_map`: mapování `subject_key` → `entity_id` příslušné senzorové entity
-    - `summary`: souhrnné statistiky ze zdroje (např. `wavg`, `avg`, `subjects`, `total_marks`, `total_point_marks`, `total_non_point_marks`)
+- Helper index – `sensor.All marks - <child>`
+  - State: number of subjects for the given child (total)
+  - Attributes:
+    - `friendly_names`: list of subject names
+    - `mapping_names`: mapping ID → `{ name, abbr }`
+    - `sensor_map`: mapping `subject_key` → `entity_id` of the corresponding sensor entity
+    - `summary`: summary statistics from the source (e.g. `wavg`, `avg`, `subjects`, `total_marks`, `total_point_marks`, `total_non_point_marks`)
 
-- Zprávy – `sensor.Zprávy - <dítě>`
-  - Stav: počet zpráv v cache
-  - Atributy:
-    - `child_key`: identifikátor dítěte
-    - `messages`: seznam zpráv (každá zpráva je anotovaná `is_new`)
-    - `total_messages_cached`: počet zpráv v cache
+- Messages – `sensor.Messages - <child>`
+  - State: number of messages in cache
+  - Attributes:
+    - `child_key`: child identifier
+    - `messages`: list of messages (each message is annotated with `is_new`)
+    - `total_messages_cached`: number of messages in cache
 
-- Rozvrh – `sensor.Rozvrh - <dítě>`
-  - Stav: počet dostupných týdnů rozvrhu v cache
-  - Atributy: obsahuje zestručněné informace o rozvrhu dle dostupných dat koordinátoru rozvrhu
+- Timetable – `sensor.Timetable - <child>`
+  - State: number of available timetable weeks in cache
+  - Attributes: contains summarized timetable information based on available data from the timetable coordinator
 
-- Rozvrh – kalendářová entita `calendar.Rozvrh - <dítě>`
-  - Zobrazuje jednotlivé hodiny v daném období (aktuální týden, +1 a -1 týden)
-  - Vlastnosti událostí: `start`, `end`, `summary` (předmět), `description` (učitel, skupiny, téma, změny), `location` (učebna)
+- Timetable – calendar entity `calendar.Timetable - <child>`
+  - Displays individual lessons from last week to three weeks ahead
+  - Event properties: `start`, `end`, `summary` (subject), `description` (teacher, groups, topic, changes), `location` (classroom)
 
-- Absence – `sensor.Absence - <dítě>`
-  - Stav: celkové procento zameškaných hodin (`%`, součet `Base` / součet `LessonsCount` přes předměty). `unknown`, pokud škola rozpis po předmětech neposkytuje.
-  - Atributy:
-    - `child_key`: identifikátor dítěte
-    - `excused` (`Ok`), `unexcused` (`Missed`), `unsolved` (`Unsolved`), `late` (`Late`), `soon` (`Soon`), `school` (`School`), `distance_teaching` (`DistanceTeaching`): počty hodin sečtené přes všechny dny
+- Absence – `sensor.Absence - <child>`
+  - State: overall percentage of missed lessons (`%`, sum of `Base` / sum of `LessonsCount` across subjects). `unknown` if the school does not provide a subject breakdown.
+  - Attributes:
+    - `child_key`: child identifier
+    - `excused` (`Ok`), `unexcused` (`Missed`), `unsolved` (`Unsolved`), `late` (`Late`), `soon` (`Soon`), `school` (`School`), `distance_teaching` (`DistanceTeaching`): lesson counts summed across all days
     - `absent_total`: `excused` + `unexcused` + `unsolved`
-    - `lessons_total`: celkový počet odučených hodin (součet `LessonsCount`), `null` bez rozpisu po předmětech
-    - `absences_total`: celkový počet zameškaných hodin (součet `Base`), `null` bez rozpisu po předmětech
-    - `percentage_threshold`: hranice ze serveru v procentech (`PercentageThreshold`), `over_threshold`: zda ji stav dosáhl
-    - `has_subjects`: zda škola rozpis po předmětech poskytuje
-    - `per_subject`: seznam `{ name, lessons_count, base, late, soon, school, distance_teaching, percentage }` (procenta)
-    - `per_day`: dny s nenulovou absencí `{ date, unsolved, ok, missed, late, soon, school, distance_teaching, absent }`
-    - `days_with_absence`: počet položek v `per_day`
-    - `last_sync_ok`: zda poslední stažení proběhlo u všech dětí
-- Úkoly – `sensor.Úkoly - <dítě>`
-  - Stav: počet aktuálních nehotových úkolů podle serveru (`count-actual`)
-  - Atributy:
-    - `child_key`: identifikátor dítěte
-    - `homeworks`: seznam úkolů (`id`, `date_start`, `date_end`, `content`, `notice`, `finished`, `done`, `closed`, `electronic`, `hour`, `school_class`, `group`, `subject`, `teacher`, `attachments`, `is_new`)
-    - `total_homeworks_cached`: počet úkolů v cache
+    - `lessons_total`: total number of taught lessons (sum of `LessonsCount`), `null` without subject breakdown
+    - `absences_total`: total number of missed lessons (sum of `Base`), `null` without subject breakdown
+    - `percentage_threshold`: threshold from the server in percent (`PercentageThreshold`), `over_threshold`: whether the state reached it
+    - `has_subjects`: whether the school provides a subject breakdown
+    - `per_subject`: list of `{ name, lessons_count, base, late, soon, school, distance_teaching, percentage }` (percentages)
+    - `per_day`: days with non-zero absence `{ date, unsolved, ok, missed, late, soon, school, distance_teaching, absent }`
+    - `days_with_absence`: number of items in `per_day`
+    - `last_sync_ok`: whether the last download succeeded for all children
+- Homework – `sensor.Homework - <child>`
+  - State: number of current unfinished homework items according to the server (`count-actual`)
+  - Attributes:
+    - `child_key`: child identifier
+    - `homeworks`: list of homework items (`id`, `date_start`, `date_end`, `content`, `notice`, `finished`, `done`, `closed`, `electronic`, `hour`, `school_class`, `group`, `subject`, `teacher`, `attachments`, `is_new`)
+    - `total_homeworks_cached`: number of homework items in cache
 
-- Úkoly – seznam úkolů `todo.Úkoly - <dítě>`
-  - Stav: počet nehotových úkolů v seznamu
-  - Položky viz sekce Domácí úkoly
+- Homework – to-do list `todo.Homework - <child>`
+  - State: number of unfinished homework items in the list
+  - Items: see the Homework section
 
-Poznámky:
-- Každá známka i zpráva je anotovaná příznakem `is_new` (u známek in-memory per dítě). Po restartu HA se nové položky mohou dočasně chovat jako „nové“, dokud proběhne první diff.
-- Pro potlačení „novosti“ lze použít služby `bakalari.mark_as_seen` a `bakalari.mark_message_as_seen` (viz výše).
+Notes:
+- Each mark and message is annotated with the `is_new` flag (for marks, in-memory per child). After an HA restart, new items may temporarily behave as "new" until the first diff runs.
+- To suppress "newness", you can use the `bakalari.mark_as_seen` and `bakalari.mark_message_as_seen` services (see above).
 
-## Datové modely v koordinátorech
+## Data Models in Coordinators
 
-Tyto struktury najdeš v `coordinator.data`. Klíče jsou stabilní API pro senzory, frontend karty a automatizace.
+You can find these structures in `coordinator.data`. The keys are a stable API for sensors, frontend cards, and automations.
 
-- Koordinátor známek
-  - `subjects_by_child`: mapování `child_key` → `{ <subject_id>: { id, name, abbr }, ... }`
-  - `marks_by_child`: mapování `child_key` → `list[mark]` – už anotované položky s `is_new`
-  - `marks_flat_by_child`: mapování `child_key` → `list[mark]` – „surové“ položky (bez `is_new`), používá se pro diff a eventy
-  - `summary`: mapování `child_key` → souhrnné statistiky (např. `wavg`, `avg`, `subjects`, `total_marks`, `total_point_marks`, `total_non_point_marks`)
+- Marks coordinator
+  - `subjects_by_child`: mapping `child_key` → `{ <subject_id>: { id, name, abbr }, ... }`
+  - `marks_by_child`: mapping `child_key` → `list[mark]` – already annotated items with `is_new`
+  - `marks_flat_by_child`: mapping `child_key` → `list[mark]` – "raw" items (without `is_new`), used for diffing and events
+  - `summary`: mapping `child_key` → summary statistics (e.g. `wavg`, `avg`, `subjects`, `total_marks`, `total_point_marks`, `total_non_point_marks`)
   - `school_year`: `{ start: ISO date, end_exclusive: ISO date }`
   - `last_sync_ok`: boolean
-  - Položka `mark` typicky obsahuje: `id`, `date`, `subject_id`, `subject_abbr`, `subject_name`, `caption`, `theme`, `mark_text` nebo `points_text`, `is_points`, případně `weight/coef/coefficient`, a v anotované větvi navíc `is_new`.
+  - A `mark` item typically contains: `id`, `date`, `subject_id`, `subject_abbr`, `subject_name`, `caption`, `theme`, `mark_text` or `points_text`, `is_points`, optionally `weight/coef/coefficient`, and in the annotated branch also `is_new`.
 
-- Koordinátor zpráv (Komens)
-  - `messages_by_child`: mapování `child_key` → `list[message]` – každá zpráva má `is_new`
+- Messages coordinator (Komens)
+  - `messages_by_child`: mapping `child_key` → `list[message]` – each message has `is_new`
   - `last_sync_ok`: boolean
-  - Položka `message` má pole jako v události `bakalari_new_message` + `is_new`.
+  - A `message` item has fields like in the `bakalari_new_message` event + `is_new`.
 
-- Koordinátor rozvrhu
-  - `timetable_by_child`: mapování `child_key` → `list[week]` – aktuální týden, +1 týden, -1 týden
-  - `permanent_timetable_by_child`: mapování `child_key` → „permanentní“ rozvrh (pokud škola poskytuje)
-  - `timetable_window_dates`: mapování `child_key` → `list[ISO date]` – jaké dny byly načteny
+- Timetable coordinator
+  - `timetable_by_child`: mapping `child_key` → `list[week]` – this week, 1, 2 and 3 weeks ahead, last week
+  - `permanent_timetable_by_child`: mapping `child_key` → "permanent" timetable (if provided by the school)
+  - `timetable_window_dates`: mapping `child_key` → `list[ISO date]` – which days were loaded
   - `last_sync_ok`: boolean
 
-- Koordinátor absence
-  - `absence_by_child`: mapování `child_key` → snapshot `AbsenceReport.as_dict()` z knihovny:
-    - `percentage_threshold`, `percentage`: zlomky (0.18 = 18 %), `percentage` je `null` bez rozpisu po předmětech
+- Absence coordinator
+  - `absence_by_child`: mapping `child_key` → snapshot `AbsenceReport.as_dict()` from the library:
+    - `percentage_threshold`, `percentage`: fractions (0.18 = 18%), `percentage` is `null` without subject breakdown
     - `over_threshold`, `has_subjects`, `lessons_total`, `absences_total`
     - `totals`: `{ unsolved, ok, missed, late, soon, school, distance_teaching, absent }`
-    - `days`: všechny dny `{ date (ISO), unsolved, ok, missed, late, soon, school, distance_teaching, absent }`, nejstarší první
+    - `days`: all days `{ date (ISO), unsolved, ok, missed, late, soon, school, distance_teaching, absent }`, oldest first
     - `subjects`: `{ name, lessons_count, base, late, soon, school, distance_teaching, percentage }`
   - `last_sync_ok`: boolean
-  - Při selhání stažení zůstává poslední dobrý snapshot dítěte, aby senzor nepřepadával do `unknown`.
-- Koordinátor úkolů
-  - `homeworks_by_child`: mapování `child_key` → `list[homework]` – seřazeno podle `date_end`, každý úkol má `is_new`
-  - `active_count_by_child`: mapování `child_key` → počet aktuálních nehotových úkolů podle serveru
+  - On download failure, the child's last good snapshot is kept so the sensor does not fall back to `unknown`.
+- Homework coordinator
+  - `homeworks_by_child`: mapping `child_key` → `list[homework]` – sorted by `date_end`, each homework item has `is_new`
+  - `active_count_by_child`: mapping `child_key` → number of current unfinished homework items according to the server
   - `last_sync_ok`: boolean
-  - `finished` je příznak „hotovo“ od žáka. `done` a `closed` nastavuje učitel.
+  - `finished` is the "done" flag from the student. `done` and `closed` are set by the teacher.
 
-Doporučení:
-- Pro zobrazování použij `marks_by_child` (již obsahuje `is_new`), pro odvozování novinek v automatizacích se spolehni na události `bakalari_new_mark`, `bakalari_new_message` a `bakalari_new_absence`.
-- Per-předmět agregace a další statistiky pro senzory poskytuje helper `aggregate_marks_for_child` a jsou k dispozici v atributech senzorů dle výše uvedeného přehledu.
+Recommendations:
+- For display, use `marks_by_child` (already contains `is_new`); for deriving new items in automations, rely on the `bakalari_new_mark`, `bakalari_new_message`, and `bakalari_new_absence` events.
+- Per-subject aggregation and other statistics for sensors are provided by the `aggregate_marks_for_child` helper and are available in sensor attributes as outlined above.
 
-## Screenshot
-
-![Screenshot](https://raw.githubusercontent.com/schizza/bakalari-ha/refs/heads/main/docs/screenshot.png)
-
-## Požadavky
+## Requirements
 
 - Home Assistant `2026.2.3+`
 - PyPI: `async-bakalari-api==0.12.1`
 
-## Licence
+## License
 
 MIT

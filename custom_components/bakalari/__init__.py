@@ -142,8 +142,8 @@ async def async_setup(hass: HomeAssistant, config) -> bool:
 def _dev_console_handler_for(
     logger: logging.Logger, formatter: logging.Formatter | None
 ) -> None:
-    """Přidej konzolový handler jen když žádný není – vhodné pro lokální skripty, NE pro HA."""
-    # pokud už nějaké handlery existují (na loggeru NEBO u předků), nedělej nic
+    """Add a console handler if there is none yet. For local scripts, NOT for HA."""
+    # if there already are handlers (on the logger OR its parents), do nothing
     # if logger.hasHandlers():
     #     return
     existing = [h for h in logger.handlers if getattr(h, "_bakalari_dev", False)]
@@ -160,9 +160,9 @@ def _dev_console_handler_for(
     h.setFormatter(formatter)
     h._bakalari_dev = True  # pyright: ignore[reportAttributeAccessIssue]
 
-    # level nech na loggeru; handler level nenech NOTSET explicitně – zbytečné
+    # the logger holds the level, no need to set it on the handler
     logger.addHandler(h)
-    # Zachovej propagaci, ať se to dá přesměrovat nadřazeným loggerem, pokud se objeví.
+    # This handler prints the records, a parent logger would print them twice.
     logger.propagate = False
     configure_logging(logger.getEffectiveLevel())
 
@@ -196,7 +196,7 @@ def _runtime_data(hass: HomeAssistant) -> dict[str, Any]:
     ):
         if entry.entry_id in loaded:
             return loaded[entry.entry_id]
-    msg = "Integrace Bakaláři není načtena."
+    msg = "The Bakaláři integration is not loaded."
     raise HomeAssistantError(msg)
 
 
@@ -211,7 +211,7 @@ def _child_key(data: dict[str, Any], call: ServiceCall) -> str:
     clients: dict[str, BakalariClient] = data["clients"]
     child_key = call.data.get("child_key") or next(iter(clients), None)
     if child_key not in clients:
-        raise HomeAssistantError("Dítě v integraci Bakaláři neexistuje.")
+        raise HomeAssistantError("No such child in the Bakaláři integration.")
     return child_key
 
 
@@ -238,11 +238,11 @@ def _absence_request(call: ServiceCall) -> AbsenceRequest:
         return parse_absence_command(command, today, tz)
     start, end = call.data.get("start"), call.data.get("end")
     if start is None or end is None:
-        raise ValueError("Chybí, kdy: zadej command, nebo start a end.")
+        raise ValueError("Missing when: give command, or start and end.")
     start = start if start.tzinfo else start.replace(tzinfo=tz)
     end = end if end.tzinfo else end.replace(tzinfo=tz)
     if end <= start:
-        raise ValueError("Konec je před začátkem.")
+        raise ValueError("The end is before the start.")
     local_start, local_end = dt_util.as_local(start), dt_util.as_local(end)
     return AbsenceRequest(
         start=local_start,
@@ -311,7 +311,7 @@ async def _srv_sign_marks(hass: HomeAssistant, call: ServiceCall) -> None:
     try:
         await coord.async_sign_marks(child_key, call.data["subjects"])
     except Exception as err:
-        msg = f"Nepodařilo se podepsat známky pro {child_key}: {err}"
+        msg = f"Could not sign the marks for {child_key}: {err}"
         raise HomeAssistantError(msg) from err
     else:
         await coord.async_refresh()

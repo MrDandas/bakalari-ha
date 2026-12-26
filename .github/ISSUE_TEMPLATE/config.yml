@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Q&A / Podpora (Discussions)
+  - name: Q&A / Support (Discussions)
     url: https://github.com/schizza/bakalari-ha/discussions
-    about: Dotazy, jak něco nastavit – nepatří do Issues.
+    about: Questions on how to configure something – do not belong in Issues.
   - name: HACS
     url: https://hacs.xyz
-    about: Instalace a obecné info k HACS.
+    about: Installation and general HACS info.

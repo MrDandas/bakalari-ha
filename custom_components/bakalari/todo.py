@@ -70,7 +70,7 @@ class BakalariHomeworksTodoList(BakalariEntity, TodoListEntity):
         self._attr_unique_id = (
             f"{coordinator.entry.entry_id}:{child.key}:homeworks_todo"
         )
-        self._attr_name = f"Úkoly - {child.short_name}"
+        self._attr_name = f"Homework - {child.short_name}"
 
     @property
     def todo_items(self) -> list[TodoItem] | None:
@@ -89,7 +89,7 @@ class BakalariHomeworksTodoList(BakalariEntity, TodoListEntity):
         """
         current = next((i for i in self.todo_items or [] if i.uid == item.uid), None)
         if current is None:
-            msg = f"Úkol {item.uid} nebyl nalezen."
+            msg = f"Homework {item.uid} not found."
             raise ServiceValidationError(msg)
         # Assist sends only uid, summary and status, so None means unchanged
         if (
@@ -97,7 +97,7 @@ class BakalariHomeworksTodoList(BakalariEntity, TodoListEntity):
             or item.due not in (None, current.due)
             or item.description not in (None, current.description)
         ):
-            msg = "U domácího úkolu lze změnit jen stav hotovo."
+            msg = "Only the done state of homework can be changed."
             raise ServiceValidationError(msg)
         if item.status is None or item.status == current.status:
             return

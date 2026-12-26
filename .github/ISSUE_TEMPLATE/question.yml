@@ -1,11 +1,11 @@
 name: Question
-description: Dotaz / jak něco nastavit (zvaž místo toho Discussions)
+description: Question / how to configure something (consider Discussions instead)
 labels: ["question"]
 body:
   - type: textarea
     id: question
     attributes:
-      label: Dotaz
-      placeholder: "Co přesně potřebuješ?"
+      label: Question
+      placeholder: "What exactly do you need?"
       validations:
         required: true

@@ -91,7 +91,7 @@ class Server:
         return {"Message": ""}
 
 
-def _client(server: Server) -> BakalariClient:
+def _client(server: Any) -> BakalariClient:
     client = BakalariClient(hass=object(), entry=object(), child_id="c1")  # pyright: ignore[]
     client._is_lib = AsyncMock(return_value=server)
     client._save_tokens_if_changed = AsyncMock()
@@ -101,7 +101,7 @@ def _client(server: Server) -> BakalariClient:
 
 
 @pytest.fixture(autouse=True)
-def _no_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+def _no_wait(monkeypatch: pytest.MonkeyPatch) -> None:  # pyright: ignore[reportUnusedFunction]
     monkeypatch.setattr(api, "READBACK_DELAY", 0)
     # The module-wide lock binds to the first event loop that waits on it.
     monkeypatch.setattr(api, "_fetch_lock", asyncio.Lock())
@@ -147,7 +147,7 @@ async def test_overlap_refused(method: str) -> None:
     else:
         result = await client.async_send_absence(START, END, "x")
     assert result["status"] == "refused"
-    assert "už" in result["message"]
+    assert "already" in result["message"]
     assert server.posts == []
 
 

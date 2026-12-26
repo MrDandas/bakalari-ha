@@ -1,49 +1,56 @@
-# Školní dashboard
+# School dashboard
 
-Týdenní rozvrh, akce dítěte, zprávy, známky, absence a akce celé školy na jedné stránce. Potřebuješ Home Assistant
-a vlastní rodičovský účet do Bakalářů. Přihlašovací údaje zůstávají jen ve tvém Home Assistantu.
+Progress lines, weekly timetable, your child's events, messages, marks, absence and whole-school events on one page.
+You need Home Assistant and your own parent account in Bakaláři. Your login stays in your Home Assistant.
 
-## 1. Integrace
+![School dashboard](../../docs/images/dashboard.png)
 
-1. V Marketplace (dříve HACS) dej **⋮ → Vlastní repozitáře** a přidej `https://github.com/MrDandas/bakalari-ha`, kategorie **Integrace**.
-   Nainstaluj **Bakaláři** a restartuj Home Assistant.
-   Máš už nainstalovanou původní verzi od `schizza`? Nejdřív ji v Marketplace odeber, obě najednou být nemůžou.
-2. **Nastavení → Zařízení a služby → Přidat integraci → Bakaláři**.
-3. U integrace dej **Konfigurovat → Přidat nové dítě**, vyber školu a přihlas se.
-4. **Konfigurovat → Filtr akcí**: zaškrtni družinu, pokud do ní dítě chodí, a vyplň číslo oddělení (jen číslo, třeba `3`).
-   Učitelé jsou nepovinní. Třídu si integrace zjistí sama.
+## 1. Integration
 
-## 2. Karty
+1. In the Marketplace (formerly HACS), open **⋮ → Custom repositories** and add `https://github.com/MrDandas/bakalari-ha`, type
+   **Integration**. Install **Bakaláři** and restart Home Assistant.
+   Already have the original version by `schizza`? Remove it in the Marketplace first, the two can't be installed together.
+2. **Settings → Devices & services → Add integration → Bakaláři**.
+3. On the integration, open **Configure → Add a child**, pick the school and log in.
+4. **Configure → Event filter**: tick the after-school club if your child goes there, and fill in
+   the group number (just the number, e.g. `3`). Teachers are optional. The class is detected automatically.
 
-1. V Marketplace přidej `https://github.com/schizza/bakalari-ha-frontend`, kategorie **Ovládací panel**, a nainstaluj **Bakaláři Cards**
-   (zprávy, známky a absence).
-2. Stáhni [school-cards.js](school-cards.js) a ulož ho do složky `www` vedle `configuration.yaml`.
-   Pokud složka `www` ještě neexistovala, po jejím vytvoření restartuj Home Assistant.
-3. **Nastavení → Ovládací panely → ⋮ → Zdroje → Přidat zdroj**: URL `/local/school-cards.js?v=1`, typ **Modul JavaScriptu**.
-   Po každé aktualizaci souboru číslo `v` zvyš, jinak prohlížeč použije starou verzi.
+## 2. Cards
+
+1. In the Marketplace, add `https://github.com/schizza/bakalari-ha-frontend`, type **Dashboard**, and install **Bakaláři Cards**
+   (messages, marks and absence).
+2. Download [school-cards.js](school-cards.js) and save it to the `www` folder next to `configuration.yaml`.
+   If you had to create the `www` folder, restart Home Assistant.
+3. **Settings → Dashboards → ⋮ → Resources → Add resource**: URL `/local/school-cards.js?v=1`, type **JavaScript module**.
+   Raise the `v` number each time you update the file, otherwise the browser keeps the old one.
 
 ## 3. Dashboard
 
-1. **Nastavení → Ovládací panely → Přidat ovládací panel → Nový ovládací panel od nuly**, otevři ho a dej
-   **tužka → ⋮ → Editor kódu nastavení**.
-2. Vlož obsah [dashboard.yaml](dashboard.yaml) a nahraď šest názvů entit svými. Najdeš je v **Nastavení → Zařízení a služby →
-   Bakaláři → Entity**, končí takto (místo `anna` je jméno tvého dítěte):
+1. **Settings → Dashboards → Add dashboard → New dashboard from scratch**, open it and go to
+   **pencil → ⋮ → Raw configuration editor**.
+2. Paste [dashboard.yaml](dashboard.yaml) and replace the six entity names with yours. You'll find them in **Settings → Devices &
+   services → Bakaláři → Entities**. They end like this (with your child's name instead of `anna`):
 
-   | Karta | Entita |
+   | Card | Entity |
    | --- | --- |
-   | Rozvrh | `sensor.…_rozvrh_anna` (senzor, ne kalendář se stejným názvem) |
-   | Akce dítěte | `calendar.…_school_events_anna` |
-   | Zprávy | `sensor.…_zpravy_anna` |
-   | Známky | `sensor.…_vsechny_znamky_anna` |
+   | Timetable | `sensor.…_timetable_anna` (the sensor, not the calendar with the same name) |
+   | Child's events | `calendar.…_school_events_anna` |
+   | Messages | `sensor.…_messages_anna` |
+   | Marks | `sensor.…_all_marks_anna` |
    | Absence | `sensor.…_absence_anna` |
-   | Akce celé školy | `calendar.…_school_wide_events_anna` |
+   | Whole-school events | `calendar.…_school_wide_events_anna` |
 
-## Dobré vědět
+   Installed before v1.14.0? Yours still have the Czech ids: `_rozvrh_`, `_zpravy_`, `_vsechny_znamky_`.
 
-- Kliknutí na hodinu nebo akci ukáže podrobnosti. Nepřečtená zpráva je zvýrazněná, ikona podpisu ji označí jako přečtenou
-  i v Bakalářích.
-- O prázdninách a víkendech rozvrh ukazuje nejbližší týden, kdy je škola.
-- Konec pololetí se počítá jako poslední čtvrtek v lednu a konec roku jako 30. června. Když to letos nesedí, přidej kartě
-  `school-progress-card` volby `half_end: "2027-01-28"` a `year_end: "2027-06-30"`.
-- Barvy předmětů jsou v `school-cards.js` nahoře (`HUES`).
-- Akce družiny bez uvedeného oddělení se ukazují všem, škola je tak někdy zadá.
+## Good to know
+
+- Click a lesson or an event for details. Unread messages are highlighted; the signature icon marks a message as read, in Bakaláři too.
+
+  ![Details of a lesson](../../docs/images/lesson.png)
+- During holidays and weekends the timetable shows the next school week.
+- The first half ends on the last Thursday of January and the school year on 30 June. If that's wrong for your year, add
+  `half_end: "2027-01-28"` and `year_end: "2027-06-30"` to `school-progress-card`.
+- Subject colours are at the top of `school-cards.js` (`HUES`).
+- After-school club events without a group are shown to everyone, because schools sometimes enter them that way.
+- Subject names, events and messages come from the school, and the texts inside the messages, marks and absence cards from the
+  card pack, so they're in Czech.

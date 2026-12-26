@@ -83,12 +83,10 @@ def _client(reply: Any) -> BakalariClient:
     """Client whose library answers every request with `reply`."""
     client = BakalariClient(hass=object(), entry=object(), child_id="c1")  # pyright: ignore[]
     lib = AsyncMock()
-    lib.send_auth_request = AsyncMock(
-        **(
-            {"side_effect": reply}
-            if isinstance(reply, Exception)
-            else {"return_value": reply}
-        )
+    lib.send_auth_request = (
+        AsyncMock(side_effect=reply)
+        if isinstance(reply, Exception)
+        else AsyncMock(return_value=reply)
     )
     client._is_lib = AsyncMock(return_value=lib)
     client._save_tokens_if_changed = AsyncMock()

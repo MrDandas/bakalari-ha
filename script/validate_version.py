@@ -34,23 +34,23 @@ FILES = {
 
 
 def extract_versions(group: str) -> tuple[str, dict[Path, str], list[str]]:
-    """Vrátí (expected, per_file, errors)."""
+    """Return (expected, per_file, errors)."""
     versions: dict[Path, str] = {}
     errors: list[str] = []
 
     for path, pattern in FILES[group]:
         if not path.exists():
-            # Nepovinné soubory přeskoč, jen informuj
+            # Skip optional files, just continue
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
         m = re.search(pattern, text, flags=re.MULTILINE)
         if not m:
-            errors.append(f"[{group}] Nenalezen vzor v: {path} (pattern: {pattern})")
+            errors.append(f"[{group}] Pattern not found in: {path} (pattern: {pattern})")
         else:
             versions[path] = m.group(1)
 
     if not versions:
-        errors.append(f"[{group}] Nenašel jsem verzi v žádném souboru.")
+        errors.append(f"[{group}] No version found in any file.")
         expected = ""
     else:
         expected = next(iter(versions.values()))
@@ -67,17 +67,17 @@ def main() -> int:
         for path, ver in versions.items():
             if ver != expected:
                 overall_errors.append(
-                    f"[{group}] Nesoulad: {path} má '{ver}', očekáváno '{expected}'"
+                    f"[{group}] Mismatch: {path} has '{ver}', expected '{expected}'"
                 )
 
     if overall_errors:
-        print("❌ Nesoulad verzí nalezen:\n")
+        print("❌ Version mismatch found:\n")
         for e in overall_errors:
             print(" -", e)
-        print("\nTip: změň verzi pomocí bump-my-version (make bump-… NEW=…).")
+        print("\nTip: update the version using bump-my-version (make bump-… NEW=…).")
         return 1
 
-    print("✅ Verze jsou konzistentní napříč soubory.")
+    print("✅ Versions are consistent across files.")
     return 0
 
 
