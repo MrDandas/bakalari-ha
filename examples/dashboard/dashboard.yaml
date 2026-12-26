@@ -1,0 +1,58 @@
+# School dashboard for one child. Replace the six entity names (see README.md) and the title.
+# More children: copy the whole view below, one per child.
+views:
+  - title: Anna
+    path: anna
+    icon: mdi:account-school
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:school-timetable-card
+            entity: sensor.CHANGE_ME_rozvrh_anna
+            title: Timetable
+            grid_options:
+              columns: full
+      - type: grid
+        cards:
+          - type: custom:school-events-card
+            entity: calendar.CHANGE_ME_school_events_anna
+            title: Anna's events
+            limit: 8
+      - type: grid
+        cards:
+          - type: custom:school-messages-card
+            entity: sensor.CHANGE_ME_zpravy_anna
+            name: Messages
+            limit: 8
+            show_search: false
+      - type: grid
+        column_span: 2
+        cards:
+          - type: markdown
+            content: "---"
+            text_only: true
+            grid_options:
+              columns: full
+      - type: grid
+        cards:
+          - type: custom:bakalari-grades-all
+            entity: sensor.CHANGE_ME_vsechny_znamky_anna
+            name: Marks
+            limit_recent: 5
+      - type: grid
+        cards:
+          - type: custom:bakalari-absence-card
+            entity: sensor.CHANGE_ME_absence_anna
+            name: Absence
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:school-events-card
+            entity: calendar.CHANGE_ME_school_wide_events_anna
+            title: Whole school
+            limit: 5
+            grid_options:
+              columns: full

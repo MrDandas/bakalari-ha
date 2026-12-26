@@ -3,6 +3,8 @@
 > Osobní fork [schizza/bakalari-ha](https://github.com/schizza/bakalari-ha). Navíc umí spolehlivě hlásit nové zprávy
 > (i se stejným předmětem a po restartu), potvrzovat je přes `bakalari.confirm_message` a posílat omluvenky přes
 > `bakalari.send_absence`, a ukazuje plán akcí ve dvou kalendářích (akce třídy + družina, akce celé školy).
+>
+> **Hotový školní dashboard i s návodem krok za krokem: [examples/dashboard](examples/dashboard/README.md).**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/schizza/bakalari-ha/ci.yml?branch=main)](https://github.com/schizza/bakalari-ha/actions) [![Validate](https://img.shields.io/github/actions/workflow/status/schizza/bakalari-ha/validate.yml?label=hassfest%20%26%20HACS&branch=main)](https://github.com/schizza/bakalari-ha/actions) [![HACS Custom](https://img.shields.io/badge/HACS-Custom-blue.svg)](https://hacs.xyz) [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.8%2B-41BDF5)](https://www.home-assistant.io/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![GitHub Downloads](https://img.shields.io/github/downloads/schizza/bakalari-ha/total?label=downloads%20%28all%20releases%29)
@@ -13,7 +15,7 @@ Custom komponenta pro Home Assistant, založená na [async-bakalari-api3](https:
 ## Instalace (HACS)
 
 1. V HACS → **Integrations** → menu (⋮) → **Custom repositories**
-2. URL: `https://github.com/schizza/bakalari-ha`, Category: **Integration**
+2. URL: `https://github.com/MrDandas/bakalari-ha`, Category: **Integration**
 3. Nainstaluj, restartuj HA.
 4. **Settings → Devices & Services → Add Integration → "Bakaláři"**, tím se komponenta nainstaluje a stáhne se do cahce seznam škol.
 5. V nastavení integrace se pak přidavají jednotlivé děti.
@@ -258,7 +260,7 @@ data:
 - `bakalari.refresh_events`
   - Popis: Okamžitě načte plán akcí (jinak každé 3 h přes den). Kalendáře „School events“ (akce jeho třídy, jeho vlastní a
     družiny) a „School-wide events“ (akce bez třídy). Akce jen pro jiné třídy se nezobrazují. Třída se čte z účtu;
-    změna (2.C -> 3.C) vyvolá událost `bakalari_class_changed` (`child_key`, `child_name`, `old`, `new`).
+    změna (1.A -> 2.A) vyvolá událost `bakalari_class_changed` (`child_key`, `child_name`, `old`, `new`).
 
 - `bakalari.refresh_messages`
   - Popis: Okamžitě obnoví data zpráv.
